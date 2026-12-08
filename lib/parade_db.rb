@@ -85,6 +85,10 @@ module ParadeDB
     Proximity::RegexTerm.new(pattern, max_expansions: max_expansions)
   end
 
+  def prox_not(include_term, exclude_term, pre_distance: nil, post_distance: nil)
+    proximity(Proximity::NotTerm.new(include_term, exclude_term, pre_distance, post_distance))
+  end
+
   def proximity(*terms)
     Proximity::Clause.new(*terms)
   end
