@@ -24,8 +24,6 @@ module ParadeDB
       end
     end
 
-    NotTerm = Struct.new(:include_term, :exclude_term, :pre_distance, :post_distance)
-
     class Within
       attr_reader :distance, :operand, :ordered
 
