@@ -40,7 +40,7 @@ RSpec.describe "IndexDsl" do
     sql = ActiveRecord::Base.connection.send(:build_create_sql, compiled, if_not_exists: false)
     assert_sql_equal <<~SQL, sql
       CREATE INDEX mock_items_search_idx ON mock_items
-      USING paradedb (id, description, embedding vector_cosine_ops)
+      USING paradedb (id, description, embedding pdb.vector_cosine_ops)
       WITH (training_sample_ratio=0.01, target_leaf_size=32, partition_by='id', target_segment_count=8, quantization='[1,4]')
     SQL
   end
@@ -95,7 +95,7 @@ RSpec.describe "IndexDsl" do
     conn = ActiveRecord::Base.connection
     indexdef = <<~SQL.squish
       CREATE INDEX mock_items_search_idx ON public.mock_items
-      USING paradedb (id, description, embedding vector_cosine_ops)
+      USING paradedb (id, description, embedding pdb.vector_cosine_ops)
       WITH (training_sample_ratio='0.01', target_leaf_size='32')
     SQL
 
@@ -433,12 +433,12 @@ RSpec.describe "IndexDsl" do
 
     assert_sql_equal <<~SQL, sql
       CREATE INDEX mock_items_vector_search_idx ON mock_items
-      USING paradedb (id, description, embedding vector_cosine_ops)
+      USING paradedb (id, description, embedding pdb.vector_cosine_ops)
     SQL
   end
 
   it "emits each metric opclass" do
-    { l2: "vector_l2_ops", cosine: "vector_cosine_ops", ip: "vector_ip_ops" }.each do |metric, opclass|
+    { l2: "pdb.vector_l2_ops", cosine: "pdb.vector_cosine_ops", ip: "pdb.vector_ip_ops" }.each do |metric, opclass|
       klass = vector_index_klass(metric: metric)
       sql = ActiveRecord::Base.connection.send(:build_create_sql, klass.compiled_definition, if_not_exists: false)
       assert_includes normalize_sql(sql), "embedding #{opclass}"
@@ -501,7 +501,7 @@ RSpec.describe "IndexDsl" do
     conn = ActiveRecord::Base.connection
     indexdef = <<~SQL.squish
       CREATE INDEX vsp_idx ON public.vsp
-      USING paradedb (id, label, vec vector_l2_ops)
+      USING paradedb (id, label, vec pdb.vector_l2_ops)
     SQL
 
     ruby_stmt = conn.send(
@@ -511,6 +511,13 @@ RSpec.describe "IndexDsl" do
 
     assert_includes ruby_stmt, "vec: { metric: :l2 }"
     assert_includes ruby_stmt, "label: {}"
+
+    legacy_indexdef = indexdef.sub("pdb.vector_l2_ops", "vector_l2_ops")
+    legacy_ruby = conn.send(
+      :paradedb_index_to_ruby,
+      { "indexdef" => legacy_indexdef, "table_name" => "vsp", "index_name" => "vsp_idx" }
+    )
+    assert_includes legacy_ruby, "vec: { metric: :l2, pgvector: true }"
   end
 
   # ---- vector column type ----
@@ -534,7 +541,7 @@ RSpec.describe "IndexDsl" do
     assert_nil unlimited.limit
   end
 
-  it "casts arrays and pgvector literals to floats" do
+  it "casts arrays and vector literals to floats" do
     type = ParadeDB::Vector.new
     assert_equal [1.0, 2.0, 3.0], type.cast([1, 2, 3])
     assert_equal [1.5, -2.25], type.cast(["1.5", "-2.25"])
@@ -553,7 +560,7 @@ RSpec.describe "IndexDsl" do
     assert_includes error.message, "cannot cast"
   end
 
-  it "serializes and deserializes pgvector text form" do
+  it "serializes and deserializes vector text form" do
     type = ParadeDB::Vector.new
     assert_equal "[1.0,2.0,3.0]", type.serialize([1, 2, 3])
     assert_equal "[1.0,2.0,3.0]", type.serialize("[1,2,3]")
@@ -577,8 +584,8 @@ RSpec.describe "IndexDsl" do
 
   it "renders vector(n) in DDL type SQL" do
     conn = ActiveRecord::Base.connection
-    assert_equal "vector(3)", conn.type_to_sql(:vector, limit: 3)
-    assert_equal "vector", conn.type_to_sql(:vector)
+    assert_equal "pdb.vector(3)", conn.type_to_sql(:vector, limit: 3)
+    assert_equal "pdb.vector", conn.type_to_sql(:vector)
     assert conn.valid_type?(:vector)
   end
 
@@ -596,7 +603,7 @@ RSpec.describe "IndexDsl" do
     assert_includes error.message, "unknown vector metric"
   end
 
-  it "builds pgvector literals" do
+  it "builds vector literals" do
     assert_equal "[1.0,2.0,3.0]", ParadeDB::Vector.literal([1, 2, 3])
   end
 end
@@ -608,7 +615,7 @@ RSpec.describe "IndexRuntimeFeatures" do
     ParadeDB.index_validation_mode = :off
 
     conn = ActiveRecord::Base.connection
-    conn.execute("CREATE EXTENSION IF NOT EXISTS pg_search CASCADE;")
+    conn.execute("CREATE EXTENSION IF NOT EXISTS pg_search;")
     conn.remove_paradedb_index(:mock_items, if_exists: true) if conn.respond_to?(:remove_paradedb_index)
   end
 

@@ -3,10 +3,16 @@
 require "spec_helper"
 require_relative "support/api_parameter_index"
 require "stringio"
+require "securerandom"
 
 class IndexMigrationMockItem < ActiveRecord::Base
   include ParadeDB::Model
   self.table_name = :mock_items
+end
+
+class VectorCompatibilityItem < ActiveRecord::Base
+  include ParadeDB::Model
+  self.table_name = :vector_compat_items
 end
 
 class IndexMigrationMockItemIndex < ParadeDB::Index
@@ -537,12 +543,12 @@ RSpec.describe "IndexMigration" do
     SQL
   end
 
-  it "round-trips vector values through a vector(n) column" do
+  it "round-trips vector values through a pdb.vector(n) column" do
     IndexMigrationMockItem.reset_column_information
 
     column = IndexMigrationMockItem.columns_hash["embedding"]
     assert_equal :vector, column.type
-    assert_equal "vector(8)", column.sql_type
+    assert_equal "pdb.vector(8)", column.sql_type
     assert_equal 8, column.limit
 
     item = IndexMigrationMockItem.create!(description: "item x", embedding: [1, 0, 0, 0, 0, 0, 0, 0])
@@ -550,6 +556,45 @@ RSpec.describe "IndexMigration" do
 
     item.update!(embedding: [0.5, 0.5, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0])
     assert_equal [0.5, 0.5, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0], item.reload.embedding
+  end
+
+  ["pdb.vector", "vector"].each do |vector_type|
+    it "uses ParadeDB Top-K on #{vector_type} columns" do
+      admin = ActiveRecord::Base.connection
+      conn = admin
+      if vector_type == "pdb.vector"
+        name = "native_vector_#{SecureRandom.hex(16)}"
+        admin.execute("CREATE DATABASE #{name} TEMPLATE template0")
+        database = name
+        config = ActiveRecord::Base.connection_db_config.configuration_hash
+        VectorCompatibilityItem.establish_connection(config.merge(database: database))
+        conn = VectorCompatibilityItem.connection
+        conn.execute("CREATE EXTENSION pg_search")
+        assert_nil conn.select_value("SELECT 1 FROM pg_extension WHERE extname = 'vector'")
+      end
+      conn.execute("CREATE TEMP TABLE vector_compat_items (id int PRIMARY KEY, embedding #{vector_type}(3))")
+      conn.execute("INSERT INTO vector_compat_items VALUES (1, '[1,0,0]'), (2, '[0,1,0]')")
+      conn.add_paradedb_index(
+        :vector_compat_items, fields: { id: {}, embedding: { metric: :cosine, pgvector: vector_type == "vector" } },
+        name: "vector_compat_items_idx"
+      )
+      model = VectorCompatibilityItem
+      model.reset_column_information
+      query = model.order(model.cosine_distance(:embedding, [1, 0, 0])).limit(1)
+      plan = conn.select_values("EXPLAIN (COSTS OFF) #{query.to_sql}").join("\n")
+      assert_includes plan, "TopKScanExecState"
+      assert_equal [1], query.map(&:id)
+    ensure
+      if database
+        begin
+          VectorCompatibilityItem.remove_connection
+        ensure
+          admin.execute("DROP DATABASE #{database}")
+        end
+      else
+        conn.execute("DROP TABLE IF EXISTS pg_temp.vector_compat_items")
+      end
+    end
   end
 
   it "dumps vector columns in schema.rb" do

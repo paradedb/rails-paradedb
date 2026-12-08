@@ -428,7 +428,9 @@ module ParadeDB
     def nearest(column, vector, metric: nil)
       ensure_paradedb_runtime!
       resolved_metric = metric || index_vector_metric(column) || ParadeDB::Vector::DEFAULT_METRIC
-      node = builder.vector_distance(column, vector, metric: resolved_metric)
+      node = builder.vector_distance(
+        column, vector, metric: resolved_metric, pgvector: Vector.pgvector_column?(klass.column_for_attribute(column.to_s))
+      )
 
       rel = has_paradedb_predicate? ? self : ensure_paradedb_predicate
       rel.order(node.asc)

@@ -77,17 +77,17 @@ module ParadeDB
 
       def l2_distance(column, vector)
         ensure_postgres!
-        QueryBuilder.new(table_name).vector_distance(column, vector, metric: :l2)
+        QueryBuilder.new(table_name).vector_distance(column, vector, metric: :l2, pgvector: Vector.pgvector_column?(column_for_attribute(column.to_s)))
       end
 
       def cosine_distance(column, vector)
         ensure_postgres!
-        QueryBuilder.new(table_name).vector_distance(column, vector, metric: :cosine)
+        QueryBuilder.new(table_name).vector_distance(column, vector, metric: :cosine, pgvector: Vector.pgvector_column?(column_for_attribute(column.to_s)))
       end
 
       def inner_product(column, vector)
         ensure_postgres!
-        QueryBuilder.new(table_name).vector_distance(column, vector, metric: :ip)
+        QueryBuilder.new(table_name).vector_distance(column, vector, metric: :ip, pgvector: Vector.pgvector_column?(column_for_attribute(column.to_s)))
       end
 
       def with_facets(*fields, **opts)

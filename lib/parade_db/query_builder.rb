@@ -157,9 +157,9 @@ module ParadeDB
       infix("@@@", column_node(column), ::Arel::Nodes::NamedFunction.new("pdb.more_like_this", args))
     end
 
-    def vector_distance(column, vector, metric: ParadeDB::Vector::DEFAULT_METRIC)
+    def vector_distance(column, vector, metric: ParadeDB::Vector::DEFAULT_METRIC, pgvector: false)
       operator = ParadeDB::Vector::DISTANCE_OPERATORS.fetch(ParadeDB::Vector.normalize_metric(metric))
-      infix(operator, column_node(column), vector_operand(vector))
+      infix(operator, column_node(column), vector_operand(vector, pgvector: pgvector))
     end
 
     def score(key)
@@ -275,10 +275,10 @@ module ParadeDB
       relation
     end
 
-    def vector_operand(vector)
+    def vector_operand(vector, pgvector: false)
       return vector if arel_expression?(vector)
 
-      cast_node(quoted_value(vector.is_a?(String) ? vector : ParadeDB::Vector.literal(vector)), "vector")
+      cast_node(quoted_value(vector.is_a?(String) ? vector : ParadeDB::Vector.literal(vector)), pgvector ? "vector" : "pdb.vector")
     end
 
     def proximity_query_node(proximity)

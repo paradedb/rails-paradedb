@@ -94,7 +94,7 @@ module ParadeDB
           @where = where
         end
       end
-      Entry = Struct.new(:source, :expression, :tokenizer, :options, :query_key, :metric, keyword_init: true)
+      Entry = Struct.new(:source, :expression, :tokenizer, :options, :query_key, :metric, :pgvector, keyword_init: true)
 
       class << self
         def compile!(klass)
@@ -148,7 +148,7 @@ module ParadeDB
             end
             normalized = (config || {}).each_with_object({}) { |(k, v), memo| memo[k.to_sym] = v }
 
-            unknown_keys = normalized.keys - (TokenizerParser::TOKENIZER_SINGLE_KEYS + %i[tokenizers metric] + FIELD_OPTION_KEYS)
+            unknown_keys = normalized.keys - (TokenizerParser::TOKENIZER_SINGLE_KEYS + %i[tokenizers metric pgvector] + FIELD_OPTION_KEYS)
             unless unknown_keys.empty?
               raise InvalidIndexDefinition,
                     "unknown field config keys for #{source_name.inspect}: #{unknown_keys.map(&:inspect).join(', ')}"
@@ -159,7 +159,7 @@ module ParadeDB
 
             is_alias = normalized[:alias] && normalized.length == 1
             if normalized.key?(:metric)
-              unless normalized.length == 1
+              unless (normalized.keys - %i[metric pgvector]).empty?
                 raise InvalidIndexDefinition,
                       "field #{source_name.inspect} cannot mix :metric with other field config keys"
               end
@@ -176,7 +176,8 @@ module ParadeDB
                 tokenizer: nil,
                 options: {},
                 query_key: source_name,
-                metric: metric
+                metric: metric,
+                pgvector: normalized[:pgvector]
               )
             elsif is_alias
               entries << Entry.new(
