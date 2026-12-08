@@ -312,6 +312,7 @@ module ParadeDB
 
     def proximity_operand_node(terms, empty_message:)
       return compile_proximity_clause(terms) if terms.is_a?(ParadeDB::Proximity::Clause)
+      return prox_not_node(terms) if terms.is_a?(ParadeDB::Proximity::NotTerm)
 
       values = Array(terms).flatten.compact
       raise ArgumentError, empty_message if values.empty?
