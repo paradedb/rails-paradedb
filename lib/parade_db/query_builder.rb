@@ -283,7 +283,9 @@ module ParadeDB
 
     def proximity_query_node(proximity)
       raise ArgumentError, "near requires a ParadeDB.proximity(...) clause" unless proximity.is_a?(ParadeDB::Proximity::Clause)
-      raise ArgumentError, "near requires at least one within clause" if proximity.clauses.empty?
+      if proximity.clauses.empty? && !proximity.operand.is_a?(ParadeDB::Proximity::NotTerm)
+        raise ArgumentError, "near requires at least one within clause"
+      end
 
       compile_proximity_clause(proximity)
     end
