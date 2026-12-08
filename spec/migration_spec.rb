@@ -552,6 +552,28 @@ RSpec.describe "IndexMigration" do
     assert_equal [0.5, 0.5, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0], item.reload.embedding
   end
 
+  ["pdb.vector", "vector"].each do |vector_type|
+    it "uses ParadeDB Top-K on #{vector_type} columns" do
+      conn = ActiveRecord::Base.connection
+      conn.execute("CREATE TEMP TABLE vector_compat_items (id int PRIMARY KEY, embedding #{vector_type}(3))")
+      conn.execute("INSERT INTO vector_compat_items VALUES (1, '[1,0,0]'), (2, '[0,1,0]')")
+      conn.add_paradedb_index(
+        :vector_compat_items, fields: { id: {}, embedding: { metric: :cosine, pgvector: vector_type == "vector" } },
+        name: "vector_compat_items_idx"
+      )
+      model = Class.new(ActiveRecord::Base) do
+        include ParadeDB::Model
+        self.table_name = :vector_compat_items
+      end
+      query = model.where("id @@@ pdb.all()").order(model.cosine_distance(:embedding, [1, 0, 0])).limit(1)
+      plan = conn.select_values("EXPLAIN (COSTS OFF) #{query.to_sql}").join("\n")
+      assert_includes plan, "TopKScanExecState"
+      assert_equal [1], query.map(&:id)
+    ensure
+      conn.execute("DROP TABLE IF EXISTS vector_compat_items")
+    end
+  end
+
   it "dumps vector columns in schema.rb" do
     assert_match(/t\.vector "embedding", limit: 8/, dump_schema)
   end
