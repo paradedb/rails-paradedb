@@ -537,12 +537,12 @@ RSpec.describe "IndexMigration" do
     SQL
   end
 
-  it "round-trips vector values through a vector(n) column" do
+  it "round-trips vector values through a pdb.vector(n) column" do
     IndexMigrationMockItem.reset_column_information
 
     column = IndexMigrationMockItem.columns_hash["embedding"]
     assert_equal :vector, column.type
-    assert_equal "vector(8)", column.sql_type
+    assert_equal "pdb.vector(8)", column.sql_type
     assert_equal 8, column.limit
 
     item = IndexMigrationMockItem.create!(description: "item x", embedding: [1, 0, 0, 0, 0, 0, 0, 0])

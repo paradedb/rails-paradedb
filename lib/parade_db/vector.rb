@@ -6,7 +6,7 @@ module ParadeDB
   class Vector < ActiveModel::Type::Value
     METRICS = %i[l2 cosine ip].freeze
     METRIC_ALIASES = { inner_product: :ip }.freeze
-    OPCLASSES = { l2: "vector_l2_ops", cosine: "vector_cosine_ops", ip: "vector_ip_ops" }.freeze
+    OPCLASSES = { l2: "pdb.vector_l2_ops", cosine: "pdb.vector_cosine_ops", ip: "pdb.vector_ip_ops" }.freeze
     METRICS_BY_OPCLASS = OPCLASSES.invert.freeze
     DISTANCE_OPERATORS = { l2: "<->", cosine: "<=>", ip: "<#>" }.freeze
     DEFAULT_METRIC = :l2
@@ -77,7 +77,7 @@ module ParadeDB
     end
 
     def self.install_postgresql_adapter!(adapter_class)
-      adapter_class::NATIVE_DATABASE_TYPES[:vector] = { name: "vector" }
+      adapter_class::NATIVE_DATABASE_TYPES[:vector] = { name: "pdb.vector" }
 
       unless adapter_class.singleton_class.ancestors.include?(PostgreSQLAdapterPatch)
         adapter_class.singleton_class.prepend(PostgreSQLAdapterPatch)

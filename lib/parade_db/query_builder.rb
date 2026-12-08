@@ -278,7 +278,7 @@ module ParadeDB
     def vector_operand(vector)
       return vector if arel_expression?(vector)
 
-      cast_node(quoted_value(vector.is_a?(String) ? vector : ParadeDB::Vector.literal(vector)), "vector")
+      cast_node(quoted_value(vector.is_a?(String) ? vector : ParadeDB::Vector.literal(vector)), "pdb.vector")
     end
 
     def proximity_query_node(proximity)

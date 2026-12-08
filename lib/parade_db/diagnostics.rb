@@ -27,7 +27,7 @@ module ParadeDB
       args = "#{connection.quote(index.to_s)}::regclass, #{connection.quote(field.to_s)}::text"
       unless queries.nil?
         vectors = queries.map { |query| connection.quote("[#{query.map { |value| Float(value) }.join(',')}]") }
-        args += ", ARRAY[#{vectors.join(', ')}]::vector[]"
+        args += ", ARRAY[#{vectors.join(', ')}]::pdb.vector[]"
       end
       execute_table_function(connection, "SELECT * FROM paradedb.vector_estimator_info(#{args})")
     end

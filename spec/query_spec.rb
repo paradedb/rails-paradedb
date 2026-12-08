@@ -729,7 +729,7 @@ RSpec.describe "UserApi" do
     expected = <<~SQL.strip
       SELECT mock_items.* FROM mock_items
       WHERE ("mock_items"."id" @@@ pdb.all())
-      ORDER BY "mock_items"."embedding" <-> '[1.0,2.0,3.0,4.0,5.0,6.0,7.0,8.0]'::vector ASC
+      ORDER BY "mock_items"."embedding" <-> '[1.0,2.0,3.0,4.0,5.0,6.0,7.0,8.0]'::pdb.vector ASC
       LIMIT 2
     SQL
 
@@ -741,7 +741,7 @@ RSpec.describe "UserApi" do
     expected = <<~SQL.strip
       SELECT mock_items.* FROM mock_items
       WHERE ("mock_items"."id" @@@ pdb.all())
-      ORDER BY "mock_items"."embedding" <#> '[1.0,2.0,3.0,4.0,5.0,6.0,7.0,8.0]'::vector ASC
+      ORDER BY "mock_items"."embedding" <#> '[1.0,2.0,3.0,4.0,5.0,6.0,7.0,8.0]'::pdb.vector ASC
       LIMIT 2
     SQL
 
@@ -753,7 +753,7 @@ RSpec.describe "UserApi" do
     expected = <<~SQL.strip
       SELECT mock_items.* FROM mock_items
       WHERE ("mock_items"."id" @@@ pdb.all())
-      ORDER BY "mock_items"."embedding" <=> '[1.0,2.0,3.0,4.0,5.0,6.0,7.0,8.0]'::vector ASC
+      ORDER BY "mock_items"."embedding" <=> '[1.0,2.0,3.0,4.0,5.0,6.0,7.0,8.0]'::pdb.vector ASC
       LIMIT 2
     SQL
 
@@ -769,7 +769,7 @@ RSpec.describe "UserApi" do
     expected = <<~SQL.strip
       SELECT mock_items.* FROM mock_items
       WHERE ("mock_items"."description" &&& 'shoes')
-      ORDER BY "mock_items"."embedding" <-> '[1.0,2.0,3.0,4.0,5.0,6.0,7.0,8.0]'::vector ASC
+      ORDER BY "mock_items"."embedding" <-> '[1.0,2.0,3.0,4.0,5.0,6.0,7.0,8.0]'::pdb.vector ASC
       LIMIT 2
     SQL
 
@@ -783,16 +783,16 @@ RSpec.describe "UserApi" do
       SELECT mock_items.* FROM mock_items
       WHERE "mock_items"."in_stock" = true
         AND ("mock_items"."id" @@@ pdb.all())
-      ORDER BY "mock_items"."embedding" <-> '[1.0,2.0,3.0,4.0,5.0,6.0,7.0,8.0]'::vector ASC
+      ORDER BY "mock_items"."embedding" <-> '[1.0,2.0,3.0,4.0,5.0,6.0,7.0,8.0]'::pdb.vector ASC
       LIMIT 5
     SQL
 
     assert_query_sql expected, sql
   end
   it "builds metric-specific vector distance expressions" do
-    assert_query_sql %(SELECT "mock_items"."embedding" <-> '[1.0,2.0,3.0,4.0,5.0,6.0,7.0,8.0]'::vector AS distance FROM "mock_items"), MockItem.select(MockItem.l2_distance(:embedding, [1, 2, 3, 4, 5, 6, 7, 8]).as("distance")).to_sql
-    assert_query_sql %(SELECT "mock_items"."embedding" <=> '[1.0,2.0,3.0,4.0,5.0,6.0,7.0,8.0]'::vector AS distance FROM "mock_items"), MockItem.select(MockItem.cosine_distance(:embedding, [1, 2, 3, 4, 5, 6, 7, 8]).as("distance")).to_sql
-    assert_query_sql %(SELECT "mock_items"."embedding" <#> '[1.0,2.0,3.0,4.0,5.0,6.0,7.0,8.0]'::vector AS distance FROM "mock_items"), MockItem.select(MockItem.inner_product(:embedding, [1, 2, 3, 4, 5, 6, 7, 8]).as("distance")).to_sql
+    assert_query_sql %(SELECT "mock_items"."embedding" <-> '[1.0,2.0,3.0,4.0,5.0,6.0,7.0,8.0]'::pdb.vector AS distance FROM "mock_items"), MockItem.select(MockItem.l2_distance(:embedding, [1, 2, 3, 4, 5, 6, 7, 8]).as("distance")).to_sql
+    assert_query_sql %(SELECT "mock_items"."embedding" <=> '[1.0,2.0,3.0,4.0,5.0,6.0,7.0,8.0]'::pdb.vector AS distance FROM "mock_items"), MockItem.select(MockItem.cosine_distance(:embedding, [1, 2, 3, 4, 5, 6, 7, 8]).as("distance")).to_sql
+    assert_query_sql %(SELECT "mock_items"."embedding" <#> '[1.0,2.0,3.0,4.0,5.0,6.0,7.0,8.0]'::pdb.vector AS distance FROM "mock_items"), MockItem.select(MockItem.inner_product(:embedding, [1, 2, 3, 4, 5, 6, 7, 8]).as("distance")).to_sql
   end
 end
 

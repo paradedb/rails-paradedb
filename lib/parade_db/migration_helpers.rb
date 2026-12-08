@@ -469,7 +469,7 @@ module ParadeDB
     def paradedb_parse_column_entry(field_sql)
       stripped = field_sql.strip
 
-      opclass_match = stripped.match(/\A(.+?)\s+(vector_(?:l2|cosine|ip)_ops)\z/m)
+      opclass_match = stripped.match(/\A(.+?)\s+((?:pdb\.)?vector_(?:l2|cosine|ip)_ops)\z/m)
       if opclass_match
         source_sql = opclass_match[1].strip
         source_name = identifier_sql?(source_sql) ? unquote_identifier(source_sql) : source_sql
@@ -477,7 +477,7 @@ module ParadeDB
           source: source_name,
           tokenizer: nil,
           options: {},
-          metric: ParadeDB::Vector::METRICS_BY_OPCLASS.fetch(opclass_match[2])
+          metric: ParadeDB::Vector::METRICS_BY_OPCLASS.fetch("pdb.#{opclass_match[2].delete_prefix('pdb.')}")
         }
       end
 
