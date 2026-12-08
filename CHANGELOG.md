@@ -4,6 +4,10 @@ All notable changes to this project will be documented in this file. The format 
 
 ## [Unreleased]
 
+### Removed
+
+- **Breaking:** Remove the scalar `search(:field).range` helper. Use Active Record filters such as `where(rating: 3...5)` instead. Use `range_term` to query PostgreSQL range columns.
+
 ## [0.16.0] - 2026-11-21
 
 ### Changed

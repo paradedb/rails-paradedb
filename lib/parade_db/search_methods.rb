@@ -219,18 +219,6 @@ module ParadeDB
       where(grouped(builder.exists(_paradedb_current_field)))
     end
 
-    # Range wrapper for numeric/date/timestamp fields in ParadeDB query context.
-    # Examples:
-    #   Product.search(:rating).range(3..5)
-    #   Product.search(:rating).range(gte: 3, lt: 5)
-    def range(value = nil, gte: nil, gt: nil, lte: nil, lt: nil, type: nil)
-      require_search_field!
-
-      inferred_type = type || default_range_type_for_field(_paradedb_current_field)
-      node = builder.range(_paradedb_current_field, value, gte: gte, gt: gt, lte: lte, lt: lt, type: inferred_type)
-      where(grouped(node))
-    end
-
     def range_term(value, relation: nil, range_type: nil)
       require_search_field!
 
@@ -451,27 +439,6 @@ module ParadeDB
       return nil unless klass.respond_to?(:paradedb_index_entry, true)
 
       klass.send(:paradedb_index_entry, column)&.metric
-    end
-
-    def default_range_type_for_field(field)
-      column = klass.columns_hash[field.to_s]
-      return nil unless column
-
-      sql_type = column.sql_type.to_s
-      return sql_type if QueryBuilder::RANGE_TYPES.include?(sql_type)
-
-      case column.type
-      when :integer
-        "int8range"
-      when :float, :decimal
-        "numrange"
-      when :date
-        "daterange"
-      when :datetime, :timestamp, :time
-        "tsrange"
-      else
-        nil
-      end
     end
 
     def infer_range_type_for_field(field)

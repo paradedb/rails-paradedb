@@ -1,6 +1,5 @@
 # frozen_string_literal: true
 
-require "date"
 require_relative "vector"
 
 module ParadeDB
@@ -139,11 +138,6 @@ module ParadeDB
 
     def exists(column)
       infix("@@@", column_node(column), ::Arel::Nodes::NamedFunction.new("pdb.exists", []))
-    end
-
-    def range(column, value = nil, gte: nil, gt: nil, lte: nil, lt: nil, type: nil)
-      range_node = build_range_node(value, gte: gte, gt: gt, lte: lte, lt: lt, type: type)
-      infix("@@@", column_node(column), ::Arel::Nodes::NamedFunction.new("pdb.range", [range_node]))
     end
 
     def range_term(column, value, relation: nil, range_type: nil)
@@ -343,42 +337,6 @@ module ParadeDB
       ::Arel::Nodes::NamedFunction.new("pdb.prox_not", args)
     end
 
-    def build_range_node(value, gte:, gt:, lte:, lt:, type:)
-      lower, upper, lower_inclusive, upper_inclusive = normalize_range_bounds(value, gte: gte, gt: gt, lte: lte, lt: lt)
-      range_type = normalize_range_type(type || infer_range_type(lower, upper))
-      bounds = "#{lower_inclusive ? "[" : "("}#{upper_inclusive ? "]" : ")"}"
-      ::Arel::Nodes::NamedFunction.new(range_type, [range_bound_node(lower), range_bound_node(upper), quoted_value(bounds)])
-    end
-
-    def normalize_range_bounds(value, gte:, gt:, lte:, lt:)
-      if value.is_a?(Range)
-        raise ArgumentError, "range bounds cannot be mixed with a Ruby Range value" if [gte, gt, lte, lt].any? { |bound| !bound.nil? }
-
-        return [value.begin, value.end, true, !value.exclude_end?]
-      end
-
-      raise ArgumentError, "range expects a Ruby Range or bound options (gte/gt/lte/lt)" unless value.nil?
-      raise ArgumentError, "range lower bound cannot include both gte and gt" if !gte.nil? && !gt.nil?
-      raise ArgumentError, "range upper bound cannot include both lte and lt" if !lte.nil? && !lt.nil?
-
-      lower = gt.nil? ? gte : gt
-      upper = lt.nil? ? lte : lt
-      raise ArgumentError, "range requires at least one bound" if lower.nil? && upper.nil?
-
-      [lower, upper, gt.nil?, lt.nil?]
-    end
-
-    def infer_range_type(lower, upper)
-      values = [lower, upper].compact
-      raise ArgumentError, "range requires at least one non-nil bound to infer type" if values.empty?
-      return "int8range" if values.all? { |value| value.is_a?(Integer) }
-      return "numrange" if values.all? { |value| value.is_a?(Numeric) }
-      return "daterange" if values.all? { |value| value.is_a?(Date) && !value.is_a?(DateTime) }
-      return "tsrange" if values.all? { |value| value.is_a?(Time) || value.is_a?(DateTime) }
-
-      raise ArgumentError, "Unable to infer range type from bound values; pass type: explicitly"
-    end
-
     def normalize_range_type(range_type)
       value = range_type.to_s
       raise ArgumentError, "Unknown range type: #{range_type.inspect}. Expected one of: #{RANGE_TYPES.join(', ')}" unless RANGE_TYPES.include?(value)
@@ -404,10 +362,6 @@ module ParadeDB
 
       cast_value = cast_node(quoted_value(value), normalize_range_type(range_type))
       ::Arel::Nodes::NamedFunction.new("pdb.range_term", [cast_value, quoted_value(normalize_range_relation(relation))])
-    end
-
-    def range_bound_node(value)
-      value.nil? ? ::Arel.sql("NULL") : quoted_value(value)
     end
 
     def mlt_option_node(name, value)
