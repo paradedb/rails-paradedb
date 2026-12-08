@@ -555,6 +555,9 @@ RSpec.describe "IndexMigration" do
   ["pdb.vector", "vector"].each do |vector_type|
     it "uses ParadeDB Top-K on #{vector_type} columns" do
       conn = ActiveRecord::Base.connection
+      if ENV["PARADEDB_NATIVE_ONLY"] == "1"
+        assert_nil conn.select_value("SELECT 1 FROM pg_extension WHERE extname = 'vector'")
+      end
       conn.execute("CREATE TEMP TABLE vector_compat_items (id int PRIMARY KEY, embedding #{vector_type}(3))")
       conn.execute("INSERT INTO vector_compat_items VALUES (1, '[1,0,0]'), (2, '[0,1,0]')")
       conn.add_paradedb_index(
