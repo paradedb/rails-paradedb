@@ -568,7 +568,7 @@ RSpec.describe "IndexMigration" do
         include ParadeDB::Model
         self.table_name = :vector_compat_items
       end
-      query = model.where("id @@@ pdb.all()").order(model.cosine_distance(:embedding, [1, 0, 0])).limit(1)
+      query = model.order(model.cosine_distance(:embedding, [1, 0, 0])).limit(1)
       plan = conn.select_values("EXPLAIN (COSTS OFF) #{query.to_sql}").join("\n")
       assert_includes plan, "TopKScanExecState"
       assert_equal [1], query.map(&:id)
