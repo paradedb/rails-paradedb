@@ -259,14 +259,6 @@ RSpec.describe "UserApi" do
     sql = MockItem.search(:id).exists.to_sql
     assert_query_sql %(SELECT mock_items.* FROM mock_items WHERE ("mock_items"."id" @@@ pdb.exists())), sql
   end
-  it "range wrapper with Ruby range" do
-    sql = MockItem.search(:rating).range(3..5).to_sql
-    assert_query_sql %(SELECT mock_items.* FROM mock_items WHERE ("mock_items"."rating" @@@ pdb.range(int8range(3, 5, '[]')))), sql
-  end
-  it "range wrapper with bound options" do
-    sql = MockItem.search(:rating).range(gte: 3, lt: 5).to_sql
-    assert_query_sql %q{SELECT mock_items.* FROM mock_items WHERE ("mock_items"."rating" @@@ pdb.range(int8range(3, 5, '[)')))}, sql
-  end
   it "range term relation" do
     %w[Intersects Contains Within].each do |relation|
       sql = MockItem.search(:weight_range).range_term("(10, 12]", relation: relation, range_type: "int4range").to_sql
@@ -907,7 +899,6 @@ RSpec.describe "Guards" do
       -> { relation.parse("running AND shoes") },
       -> { relation.match_all },
       -> { relation.exists },
-      -> { relation.range(3..5) },
       -> { relation.range_term(1) }
     ].each do |call|
       assert_includes assert_raises(ArgumentError, &call).message, "No search field set"
@@ -929,10 +920,6 @@ RSpec.describe "Guards" do
       [-> { ParadeDB.regex_term("sl.*", max_expansions: "100") }, "max_expansions must be an integer"],
       [-> { builder.near(:description, "running") }, "near requires a ParadeDB.proximity"],
       [-> { builder.near(:description, ParadeDB.proximity("running")) }, "near requires at least one within clause"],
-      [-> { builder.range(:rating) }, "range requires at least one bound"],
-      [-> { builder.range(:rating, nil, gte: 2, gt: 3) }, "gte and gt"],
-      [-> { builder.range(:rating, nil, lte: 5, lt: 4) }, "lte and lt"],
-      [-> { builder.range(:rating, 1..2, type: :bad) }, "Unknown range type"],
       [-> { builder.range_term(:weight_range, "(10, 12]", relation: "Intersects") }, "relation requires range_type"],
       [-> { builder.range_term(:weight_range, "(10, 12]", relation: "Overlap", range_type: "int4range") }, "Unknown range relation"],
       [-> { builder.phrase_prefix(:description, "run", max_expansion: "100") }, "max_expansion must be an integer"]

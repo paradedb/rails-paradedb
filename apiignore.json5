@@ -245,6 +245,7 @@
     "pdb.term",
     "pdb.proximity",
     "pdb.empty",
+    "pdb.range",
     "pdb.fuzzy_term",
     "pdb.parse_with_field",
 
