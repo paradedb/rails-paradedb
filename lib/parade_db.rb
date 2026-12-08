@@ -33,6 +33,10 @@ module ParadeDB
     Diagnostics.index_segments(index, connection: connection)
   end
 
+  def paradedb_synonym_expansion(index, input, connection: ActiveRecord::Base.connection)
+    Diagnostics.synonym_expansion(index, input, connection: connection)
+  end
+
   def paradedb_verify_index(index, **options)
     Diagnostics.verify_index(index, **options)
   end

@@ -1215,6 +1215,15 @@ RSpec.describe "Synonym expansion" do
 
   after(:context) { ActiveRecord::Base.connection.execute("DROP TABLE IF EXISTS shop_synonyms, synonyms") }
 
+  it "inspects the tokens and alternatives produced by a synonym index" do
+    rows = ParadeDB.paradedb_synonym_expansion("shop_synonyms_idx", "red sofa")
+
+    assert_equal({ "position" => 0, "token" => "red", "alternatives" => ["red"] }, rows.first)
+    assert_equal 1, rows[1]["position"]
+    assert_equal "sofa", rows[1]["token"]
+    assert_includes rows[1]["alternatives"], "couch"
+  end
+
   it "passes the expand subquery to match and its modifiers" do
     rules = ParadeDB.expand("sofa", ShopSynonym, :rule)
     subquery = %((SELECT pdb.expand('sofa', "shop_synonyms"."rule") FROM "shop_synonyms"))

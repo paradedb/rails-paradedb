@@ -13,6 +13,12 @@ module ParadeDB
       execute_table_function(connection, sql)
     end
 
+    def synonym_expansion(index, input, connection: ActiveRecord::Base.connection)
+      sql = "SELECT * FROM pdb.synonym_expansion(#{connection.quote(index.to_s)}::regclass, #{connection.quote(input)})"
+      result = connection.exec_query(sql)
+      result.cast_values.map { |row| result.columns.zip(row).to_h }
+    end
+
     def vector_info(index, field, connection: ActiveRecord::Base.connection)
       args = "#{connection.quote(index.to_s)}::regclass, #{connection.quote(field.to_s)}::text"
       execute_table_function(connection, "SELECT * FROM paradedb.vector_info(#{args})")
