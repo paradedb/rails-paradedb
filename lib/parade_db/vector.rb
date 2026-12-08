@@ -11,6 +11,10 @@ module ParadeDB
     DISTANCE_OPERATORS = { l2: "<->", cosine: "<=>", ip: "<#>" }.freeze
     DEFAULT_METRIC = :l2
 
+    def self.pgvector_column?(column)
+      column && column.sql_type.match?(/\A(?:public\.)?vector(?:\(|\z)/)
+    end
+
     def self.normalize_metric(metric)
       normalized = metric.to_sym
       normalized = METRIC_ALIASES.fetch(normalized, normalized)

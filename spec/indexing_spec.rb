@@ -511,6 +511,13 @@ RSpec.describe "IndexDsl" do
 
     assert_includes ruby_stmt, "vec: { metric: :l2 }"
     assert_includes ruby_stmt, "label: {}"
+
+    legacy_indexdef = indexdef.sub("pdb.vector_l2_ops", "vector_l2_ops")
+    legacy_ruby = conn.send(
+      :paradedb_index_to_ruby,
+      { "indexdef" => legacy_indexdef, "table_name" => "vsp", "index_name" => "vsp_idx" }
+    )
+    assert_includes legacy_ruby, "vec: { metric: :l2, pgvector: true }"
   end
 
   # ---- vector column type ----

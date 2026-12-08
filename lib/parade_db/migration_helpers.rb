@@ -191,7 +191,11 @@ module ParadeDB
     def paradedb_entry_sql(entry)
       source_sql = paradedb_source_sql(entry)
 
-      return "#{source_sql} #{ParadeDB::Vector::OPCLASSES.fetch(entry.metric)}" if entry.metric
+      if entry.metric
+        opclass = ParadeDB::Vector::OPCLASSES.fetch(entry.metric)
+        opclass = opclass.delete_prefix("pdb.") if entry.pgvector
+        return "#{source_sql} #{opclass}"
+      end
 
       if entry.tokenizer.nil? && entry.query_key != entry.source
         return "(#{source_sql}::pdb.alias(#{quote(entry.query_key)}))"
@@ -340,7 +344,8 @@ module ParadeDB
           source_ruby = source.match?(/[^a-zA-Z0-9_]/) ? "#{source.inspect} =>" : "#{source}:"
 
           if entries.length == 1 && entries.first[:metric]
-            "#{source_ruby} { metric: #{entries.first[:metric].inspect} }"
+            pgvector = entries.first[:pgvector] ? ", pgvector: true" : ""
+            "#{source_ruby} { metric: #{entries.first[:metric].inspect}#{pgvector} }"
           elsif entries.all? { |e| e[:tokenizer].nil? }
             "#{source_ruby} {}"
           elsif entries.length == 1
@@ -477,7 +482,8 @@ module ParadeDB
           source: source_name,
           tokenizer: nil,
           options: {},
-          metric: ParadeDB::Vector::METRICS_BY_OPCLASS.fetch("pdb.#{opclass_match[2].delete_prefix('pdb.')}")
+          metric: ParadeDB::Vector::METRICS_BY_OPCLASS.fetch("pdb.#{opclass_match[2].delete_prefix('pdb.')}"),
+          pgvector: !opclass_match[2].start_with?("pdb.")
         }
       end
 
