@@ -176,6 +176,12 @@ RSpec.describe "UserApi" do
     sql = MockItem.search(:description).near(ParadeDB.proximity("sleek").within(1, "shoes")).to_sql
     assert_query_sql %(SELECT mock_items.* FROM mock_items WHERE ("mock_items"."description" @@@ ('sleek' ## 1 ## 'shoes'))), sql
   end
+  it "runs proximity exclusion" do
+    query = MockItem.search(:description).near(ParadeDB.prox_not("shoes", "running", pre_distance: 0))
+    expect(query.to_sql).to include("pdb.prox_not('shoes', 'running', 0, NULL)")
+    query.to_a
+  end
+
   it "near ordered proximity" do
     sql = MockItem.search(:description).near(ParadeDB.proximity("sleek").within(1, "shoes", ordered: true)).to_sql
     assert_query_sql %(SELECT mock_items.* FROM mock_items WHERE ("mock_items"."description" @@@ ('sleek' ##> 1 ##> 'shoes'))), sql

@@ -242,7 +242,6 @@
     "pdb.prox_clause",
     "pdb.prox_clause_in_order",
     "pdb.prox_term",
-    "pdb.prox_not",
     "pdb.proximity_in_order",
 
     "pdb.term",
