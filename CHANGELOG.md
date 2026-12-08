@@ -8,13 +8,16 @@ All notable changes to this project will be documented in this file. The format 
 
 ### Added
 
+- Support PostgreSQL 19.
 - Support native `pdb.vector` columns and keep support for existing pgvector columns.
 - Support proximity exclusion with `pdb.prox_not`.
 - Expose synonym expansion diagnostics to inspect tokens and their alternatives.
 
 ### Changed
 
-- **Breaking:** Require ParadeDB / pg_search 0.28.0 or newer. The pgvector extension is optional for native vectors.
+- **Breaking:** Require ParadeDB / pg_search 0.28.0 or newer.
+- The pgvector extension is now optional.
+- **Breaking:** `t.vector` now creates a native `pdb.vector` column. For indexes on existing pgvector columns, add `pgvector: true` alongside the metric.
 
 ### Removed
 
