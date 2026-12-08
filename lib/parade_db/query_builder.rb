@@ -283,7 +283,9 @@ module ParadeDB
 
     def proximity_query_node(proximity)
       raise ArgumentError, "near requires a ParadeDB.proximity(...) clause" unless proximity.is_a?(ParadeDB::Proximity::Clause)
-      raise ArgumentError, "near requires at least one within clause" if proximity.clauses.empty?
+      if proximity.clauses.empty? && !proximity.operand.is_a?(ParadeDB::Proximity::NotTerm)
+        raise ArgumentError, "near requires at least one within clause"
+      end
 
       compile_proximity_clause(proximity)
     end
@@ -310,6 +312,7 @@ module ParadeDB
 
     def proximity_operand_node(terms, empty_message:)
       return compile_proximity_clause(terms) if terms.is_a?(ParadeDB::Proximity::Clause)
+      return prox_not_node(terms) if terms.is_a?(ParadeDB::Proximity::NotTerm)
 
       values = Array(terms).flatten.compact
       raise ArgumentError, empty_message if values.empty?
@@ -324,7 +327,20 @@ module ParadeDB
       end
       return prox_regex_node(term.pattern, term.max_expansions) if term.is_a?(ParadeDB::Proximity::RegexTerm)
 
+      return prox_not_node(term) if term.is_a?(ParadeDB::Proximity::NotTerm)
+
       quoted_value(term)
+    end
+
+    def prox_not_node(term)
+      distances = [term.pre_distance, term.post_distance]
+      distances.compact.each { |distance| validate_integer!(distance, :distance) }
+      args = [
+        proximity_operand_node(term.include_term, empty_message: "prox_not requires an inclusion"),
+        proximity_operand_node(term.exclude_term, empty_message: "prox_not requires an exclusion"),
+        *distances.map { |distance| quoted_value(distance) }
+      ]
+      ::Arel::Nodes::NamedFunction.new("pdb.prox_not", args)
     end
 
     def build_range_node(value, gte:, gt:, lte:, lt:, type:)
