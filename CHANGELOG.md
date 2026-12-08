@@ -4,6 +4,21 @@ All notable changes to this project will be documented in this file. The format 
 
 ## [Unreleased]
 
+## [0.17.0] - 2026-12-08
+
+### Added
+
+- Support for PostgreSQL 19.
+- Support for native `pdb.vector` columns alongside existing pgvector columns.
+- Support for proximity exclusion with `pdb.prox_not`.
+- Synonym expansion diagnostics for inspecting tokens and their alternatives.
+
+### Changed
+
+- **Breaking:** Require ParadeDB / pg_search 0.28.0 or newer.
+- The pgvector extension is now optional.
+- **Breaking:** `t.vector` now creates a native `pdb.vector` column. For indexes on existing pgvector columns, add `pgvector: true` alongside the metric.
+
 ### Removed
 
 - **Breaking:** Remove the scalar `search(:field).range` helper. Use Active Record filters such as `where(rating: 3...5)` instead. Use `range_term` to query PostgreSQL range columns.
@@ -230,6 +245,7 @@ All notable changes to this project will be documented in this file. The format 
 - Schema dump/load round-trip for tokenizer configuration and index options
   (including `target_segment_count`)
 
+[0.17.0]: https://github.com/paradedb/rails-paradedb/compare/v0.16.0...v0.17.0
 [0.16.0]: https://github.com/paradedb/rails-paradedb/compare/v0.15.0...v0.16.0
 [0.15.0]: https://github.com/paradedb/rails-paradedb/compare/v0.14.0...v0.15.0
 [0.14.0]: https://github.com/paradedb/rails-paradedb/compare/v0.13.0...v0.14.0
