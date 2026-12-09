@@ -4,6 +4,10 @@ All notable changes to this project will be documented in this file. The format 
 
 ## [Unreleased]
 
+### Removed
+
+- **Breaking:** Remove the `fast`, `record`, `normalizer` and `expand_dots` field options. They wrote the `text_fields`, `json_fields`, `numeric_fields`, `boolean_fields`, `datetime_fields` and `range_fields` index options, which ParadeDB has deprecated. For columnar storage on a text or JSON field, pass `columnar: true` in the tokenizer options, for example `ParadeDB::Tokenizer.unicode_words(options: { columnar: true })`.
+
 ## [0.17.0] - 2026-12-08
 
 ### Added
