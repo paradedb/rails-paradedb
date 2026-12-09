@@ -4,9 +4,13 @@ All notable changes to this project will be documented in this file. The format 
 
 ## [Unreleased]
 
+## [0.18.0] - 2026-12-08
+
 ### Removed
 
 - **Breaking:** Remove the `fast`, `record`, `normalizer` and `expand_dots` field options. They wrote the `text_fields`, `json_fields`, `numeric_fields`, `boolean_fields`, `datetime_fields` and `range_fields` index options, which ParadeDB has deprecated. For columnar storage on a text or JSON field, pass `columnar: true` in the tokenizer options, for example `ParadeDB::Tokenizer.unicode_words(options: { columnar: true })`.
+
+- **Breaking:** Drop support for indexes using the legacy `bm25` access method. Rails index discovery and schema dumps now recognize only the `paradedb` access method.
 
 ## [0.17.0] - 2026-12-08
 
@@ -249,6 +253,7 @@ All notable changes to this project will be documented in this file. The format 
 - Schema dump/load round-trip for tokenizer configuration and index options
   (including `target_segment_count`)
 
+[0.18.0]: https://github.com/paradedb/rails-paradedb/compare/v0.17.0...v0.18.0
 [0.17.0]: https://github.com/paradedb/rails-paradedb/compare/v0.16.0...v0.17.0
 [0.16.0]: https://github.com/paradedb/rails-paradedb/compare/v0.15.0...v0.16.0
 [0.15.0]: https://github.com/paradedb/rails-paradedb/compare/v0.14.0...v0.15.0
