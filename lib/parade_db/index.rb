@@ -78,7 +78,6 @@ module ParadeDB
 
     # Consumed by migration helpers; validates and normalizes the DSL class
     class DefinitionCompiler
-      REMOVED_FIELD_OPTION_KEYS = %i[fast record normalizer expand_dots].freeze
       INDEX_OPTION_KEYS = %i[target_segment_count training_sample_ratio target_leaf_size partition_by quantization search_tokenizer layer_sizes background_layer_sizes mutable_segment_rows].freeze
       POSITIVE_INTEGER_INDEX_OPTION_KEYS = %i[target_segment_count target_leaf_size].freeze
 
@@ -144,14 +143,6 @@ module ParadeDB
               raise InvalidIndexDefinition, "field config for #{source_name.inspect} must be a Hash"
             end
             normalized = (config || {}).each_with_object({}) { |(k, v), memo| memo[k.to_sym] = v }
-
-            removed_keys = normalized.keys & REMOVED_FIELD_OPTION_KEYS
-            unless removed_keys.empty?
-              raise InvalidIndexDefinition,
-                    "field config keys #{removed_keys.map(&:inspect).join(', ')} for #{source_name.inspect} are no longer supported, " \
-                    "because they write index options that ParadeDB has deprecated. " \
-                    "For columnar storage on a text or JSON field, pass columnar: true in the tokenizer options"
-            end
 
             unknown_keys = normalized.keys - (TokenizerParser::TOKENIZER_SINGLE_KEYS + %i[tokenizers metric pgvector])
             unless unknown_keys.empty?
