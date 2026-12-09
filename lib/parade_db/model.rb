@@ -276,7 +276,7 @@ module ParadeDB
           WHERE c.relname = #{connection.quote(definition.index_name.to_s)}
             AND t.relname = #{connection.quote(definition.table_name.to_s)}
             AND n.nspname = current_schema()
-            AND am.amname IN ('paradedb', 'bm25')
+            AND am.amname = 'paradedb'
           LIMIT 1
         SQL
 

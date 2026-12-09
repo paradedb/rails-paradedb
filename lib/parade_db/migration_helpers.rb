@@ -244,7 +244,7 @@ module ParadeDB
         JOIN pg_class t ON t.oid = i.indrelid
         JOIN pg_am am ON am.oid = c.relam
         WHERE n.nspname = current_schema()
-          AND am.amname IN ('paradedb', 'bm25')
+          AND am.amname = 'paradedb'
         ORDER BY t.relname, c.relname
       SQL
       select_all(sql).to_a
@@ -331,7 +331,7 @@ module ParadeDB
     end
 
     def extract_paradedb_fields_sql(indexdef)
-      match = indexdef.match(/USING\s+(?:paradedb|bm25)\s*\(/im)
+      match = indexdef.match(/USING\s+paradedb\s*\(/im)
 
       start = match.end(0)
       depth = 1
