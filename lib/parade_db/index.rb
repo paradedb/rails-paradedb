@@ -78,19 +78,18 @@ module ParadeDB
 
     # Consumed by migration helpers; validates and normalizes the DSL class
     class DefinitionCompiler
-      FIELD_OPTION_KEYS = %i[fast record normalizer expand_dots].freeze
+      REMOVED_FIELD_OPTION_KEYS = %i[fast record normalizer expand_dots].freeze
       INDEX_OPTION_KEYS = %i[target_segment_count training_sample_ratio target_leaf_size partition_by quantization search_tokenizer layer_sizes background_layer_sizes mutable_segment_rows].freeze
       POSITIVE_INTEGER_INDEX_OPTION_KEYS = %i[target_segment_count target_leaf_size].freeze
 
       class Compiled
-        attr_reader :table_name, :index_name, :entries, :index_options, :field_options, :where
+        attr_reader :table_name, :index_name, :entries, :index_options, :where
 
-        def initialize(table_name:, index_name:, entries:, index_options:, field_options:, where:)
+        def initialize(table_name:, index_name:, entries:, index_options:, where:)
           @table_name = table_name
           @index_name = index_name
           @entries = entries
           @index_options = index_options
-          @field_options = field_options
           @where = where
         end
       end
@@ -103,7 +102,7 @@ module ParadeDB
           raise InvalidIndexDefinition, "index_name must be present" if index_name.strip.empty?
 
           raw_fields = klass.fields
-          entries, field_options = build_entries(raw_fields)
+          entries = build_entries(raw_fields)
           if entries.empty?
             raise InvalidIndexDefinition, "fields must include at least one indexed field"
           end
@@ -117,7 +116,6 @@ module ParadeDB
             index_name: index_name,
             entries: entries,
             index_options: index_options,
-            field_options: field_options,
             where: klass.where
           )
         end
@@ -139,7 +137,6 @@ module ParadeDB
           end
 
           entries = []
-          field_options = {}
 
           raw_fields.each do |source, config|
             source_name = source.to_s
@@ -148,7 +145,15 @@ module ParadeDB
             end
             normalized = (config || {}).each_with_object({}) { |(k, v), memo| memo[k.to_sym] = v }
 
-            unknown_keys = normalized.keys - (TokenizerParser::TOKENIZER_SINGLE_KEYS + %i[tokenizers metric pgvector] + FIELD_OPTION_KEYS)
+            removed_keys = normalized.keys & REMOVED_FIELD_OPTION_KEYS
+            unless removed_keys.empty?
+              raise InvalidIndexDefinition,
+                    "field config keys #{removed_keys.map(&:inspect).join(', ')} for #{source_name.inspect} are no longer supported, " \
+                    "because they write index options that ParadeDB has deprecated. " \
+                    "For columnar storage on a text or JSON field, pass columnar: true in the tokenizer options"
+            end
+
+            unknown_keys = normalized.keys - (TokenizerParser::TOKENIZER_SINGLE_KEYS + %i[tokenizers metric pgvector])
             unless unknown_keys.empty?
               raise InvalidIndexDefinition,
                     "unknown field config keys for #{source_name.inspect}: #{unknown_keys.map(&:inspect).join(', ')}"
@@ -215,12 +220,9 @@ module ParadeDB
                 query_key: source_name
               )
             end
-
-            field_opts = select_keys(normalized, FIELD_OPTION_KEYS)
-            field_options[source_name] = field_opts unless field_opts.empty?
           end
 
-          [entries, field_options]
+          entries
         end
 
         def normalize_index_options(raw_options)
@@ -276,12 +278,6 @@ module ParadeDB
           end
 
           normalized
-        end
-
-        def select_keys(hash, keys)
-          keys.each_with_object({}) do |key, memo|
-            memo[key] = hash[key] if hash.key?(key)
-          end
         end
 
         def expression?(value)

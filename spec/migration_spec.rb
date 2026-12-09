@@ -27,7 +27,7 @@ class IndexMigrationMockItemIndex < ParadeDB::Index
       ]
     },
     category: { tokenizer: ParadeDB::Tokenizer.literal() },
-    metadata: { fast: true, expand_dots: false }
+    metadata: { tokenizer: ParadeDB::Tokenizer.unicode_words(options: { columnar: true }) }
   }
 end
 
@@ -89,6 +89,32 @@ RSpec.describe "IndexMigration" do
       ActiveRecord::Base.connection.create_paradedb_index(bad_index)
     end
     assert_includes error.message, "alias"
+  end
+
+  it "raises for field options that write deprecated index options" do
+    %i[fast record normalizer expand_dots].each do |key|
+      bad_index = Class.new(ParadeDB::Index) do
+        self.table_name = :mock_items
+        self.fields = { id: {}, metadata: { key => true } }
+      end
+
+      error = assert_raises(ParadeDB::InvalidIndexDefinition) do
+        ActiveRecord::Base.connection.create_paradedb_index(bad_index)
+      end
+      assert_includes error.message, key.inspect
+      assert_includes error.message, "columnar: true"
+    end
+  end
+
+  it "does not write deprecated field options to the index" do
+    reloptions = ActiveRecord::Base.connection.select_value(<<~SQL)
+      SELECT array_to_string(c.reloptions, ',')
+      FROM pg_class c
+      JOIN pg_namespace n ON n.oid = c.relnamespace
+      WHERE c.relname = 'mock_items_search_idx' AND n.nspname = current_schema()
+    SQL
+
+    refute_includes reloptions.to_s, "_fields="
   end
 
   it "supports create_paradedb_index with string class names" do

@@ -114,78 +114,7 @@ module ParadeDB
         end
       end
 
-      paradedb_field_option_groups(compiled).each do |param_name, value_hash|
-        options << "#{param_name}=#{quote(JSON.generate(value_hash))}"
-      end
-
       options.join(", ")
-    end
-
-    def paradedb_field_option_groups(compiled)
-      field_options = compiled.field_options || {}
-      return {} if field_options.empty?
-
-      columns_by_name = columns(compiled.table_name.to_s).each_with_object({}) { |col, memo| memo[col.name] = col }
-      grouped = {}
-
-      field_options.each do |source, opts|
-        next unless source.match?(/\A[a-zA-Z_][a-zA-Z0-9_]*\z/)
-
-        column = columns_by_name[source.to_s]
-        next unless column
-
-        param_name = paradedb_field_option_param_for_column(column)
-        next if param_name.nil?
-
-        normalized = normalize_field_options_for_param(opts, param_name)
-        next if normalized.empty?
-
-        grouped[param_name] ||= {}
-        grouped[param_name][source.to_s] = normalized
-      end
-
-      grouped
-    end
-
-    def paradedb_field_option_param_for_column(column)
-      sql_type = column.sql_type.to_s.downcase
-      return "range_fields" if sql_type.include?("range")
-
-      case column.type
-      when :json, :jsonb then "json_fields"
-      when :text, :string then "text_fields"
-      when :integer, :float, :decimal then "numeric_fields"
-      when :boolean then "boolean_fields"
-      when :datetime, :timestamp, :time, :date then "datetime_fields"
-      else
-        nil
-      end
-    end
-
-    def normalize_field_options_for_param(options, param_name)
-      symbolized = options.each_with_object({}) { |(k, v), memo| memo[k.to_sym] = v }
-
-      case param_name
-      when "text_fields"
-        allowed = %i[fast record normalizer]
-      when "json_fields"
-        allowed = %i[fast expand_dots]
-      when "numeric_fields", "boolean_fields", "datetime_fields", "range_fields"
-        allowed = %i[fast]
-      else
-        allowed = []
-      end
-
-      symbolized.each_with_object({}) do |(key, value), memo|
-        next unless allowed.include?(key)
-
-        rendered =
-          case value
-          when Symbol then value.to_s
-          else value
-          end
-        memo[key.to_s] = rendered
-      end
     end
 
     def paradedb_entry_sql(entry)
