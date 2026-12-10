@@ -21,12 +21,12 @@ module ParadeDB
 
     def vector_info(index, field, connection: ActiveRecord::Base.connection)
       args = "#{connection.quote(index.to_s)}::regclass, #{connection.quote(field.to_s)}::text"
-      execute_table_function(connection, "SELECT * FROM paradedb.vector_info(#{args})")
+      execute_table_function(connection, "SELECT * FROM pdb.vector_info(#{args})")
     end
 
     def vector_config(index, field, connection: ActiveRecord::Base.connection)
       args = "#{connection.quote(index.to_s)}::regclass, #{connection.quote(field.to_s)}::text"
-      execute_table_function(connection, "SELECT * FROM paradedb.vector_config(#{args})")
+      execute_table_function(connection, "SELECT * FROM pdb.vector_config(#{args})")
     end
 
     def vector_estimator_info(index, field, queries: nil, connection: ActiveRecord::Base.connection)
@@ -35,7 +35,7 @@ module ParadeDB
         vectors = queries.map { |query| connection.quote("[#{query.map { |value| Float(value) }.join(',')}]") }
         args += ", ARRAY[#{vectors.join(', ')}]::pdb.vector[]"
       end
-      execute_table_function(connection, "SELECT * FROM paradedb.vector_estimator_info(#{args})")
+      execute_table_function(connection, "SELECT * FROM pdb.vector_estimator_info(#{args})")
     end
 
     def verify_index(
