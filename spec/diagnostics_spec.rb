@@ -38,10 +38,10 @@ RSpec.describe "Vector diagnostic SQL" do
     connection = double("connection")
     allow(connection).to receive(:quote) { |value| "'#{value}'" }
     %i[vector_info vector_config vector_estimator_info].each do |function|
-      expect(connection).to receive(:exec_query).with("SELECT * FROM paradedb.#{function}('search_idx'::regclass, 'embedding'::text)").and_return(double(to_a: []))
+      expect(connection).to receive(:exec_query).with("SELECT * FROM pdb.#{function}('search_idx'::regclass, 'embedding'::text)").and_return(double(to_a: []))
       ParadeDB::Diagnostics.public_send(function, "search_idx", "embedding", connection: connection)
     end
-    expect(connection).to receive(:exec_query).with("SELECT * FROM paradedb.vector_estimator_info('search_idx'::regclass, 'embedding'::text, ARRAY['[0.1,0.2]']::pdb.vector[])").and_return(double(to_a: []))
+    expect(connection).to receive(:exec_query).with("SELECT * FROM pdb.vector_estimator_info('search_idx'::regclass, 'embedding'::text, ARRAY['[0.1,0.2]']::pdb.vector[])").and_return(double(to_a: []))
     ParadeDB::Diagnostics.vector_estimator_info("search_idx", "embedding", queries: [[0.1, 0.2]], connection: connection)
   end
 end
