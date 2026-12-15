@@ -7,7 +7,7 @@ RSpec.describe "Diagnostics" do
     setup_test_index
   end
 
-  it "estimates a quantized index using provided samples" do
+  it "reports the quantized field and uses provided estimator samples" do
     conn = ActiveRecord::Base.connection
     conn.execute(<<~SQL)
       CREATE TEMP TABLE estimator_items (id integer PRIMARY KEY, embedding pdb.vector(64));
@@ -17,6 +17,12 @@ RSpec.describe "Diagnostics" do
       CREATE INDEX estimator_idx ON estimator_items USING paradedb (id, embedding pdb.vector_l2_ops)
       WITH (quantization='[1]');
     SQL
+    config = ParadeDB::Diagnostics.vector_config("estimator_idx", "embedding").first
+    segments = ParadeDB::Diagnostics.vector_info("estimator_idx", "embedding")
+    expect(config["quantized"]).to be(true)
+    expect(segments).not_to be_empty
+    expect(segments).to all(include("vector_field" => "embedding", "quantized" => config["quantized"]))
+
     row = ParadeDB::Diagnostics.vector_estimator_info("estimator_idx", "embedding", queries: [Array.new(64, 1.0)]).first
     expect(row["query_source"]).to eq("provided")
     expect(row["query_count"]).to eq(1)
@@ -25,15 +31,11 @@ RSpec.describe "Diagnostics" do
     conn.execute("DROP TABLE IF EXISTS pg_temp.estimator_items")
   end
 
-  it "indexes helper returns paradedb index metadata" do
-    rows = ParadeDB.paradedb_indexes
-    assert_kind_of Array, rows
-    assert(rows.any? { |row| row["indexname"] == "mock_items_search_idx" })
-  end
-
-  it "index_segments helper returns segment metadata" do
-    rows = ParadeDB.paradedb_index_segments("mock_items_search_idx")
-    assert_kind_of Array, rows
+  it "reports the indexed documents across segments" do
+    index = ParadeDB.paradedb_indexes.find { |row| row["indexname"] == "mock_items_search_idx" }
+    segments = ParadeDB.paradedb_index_segments("mock_items_search_idx")
+    expect(index.fetch("total_docs")).to be_positive
+    expect(segments.sum { |row| row.fetch("num_docs") }).to eq(index["total_docs"])
   end
 
   it "verify_index helper returns checks" do
@@ -45,9 +47,8 @@ RSpec.describe "Diagnostics" do
 
   it "verify_all_indexes helper returns checks" do
     rows = ParadeDB.paradedb_verify_all_indexes(index_pattern: "mock_items_search_idx")
-    refute_empty rows
-    assert_includes rows.first.keys, "check_name"
-    assert_includes rows.first.keys, "passed"
+    expect(rows).not_to be_empty
+    expect(rows).to all(include("indexname" => "mock_items_search_idx", "passed" => true))
   end
 end
 
