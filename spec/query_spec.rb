@@ -314,7 +314,7 @@ RSpec.describe "UserApi" do
                  .to_sql
 
     expected = <<~SQL.strip
-      SELECT mock_items.*, pdb.score("mock_items"."id") AS search_score FROM mock_items
+      SELECT mock_items.*, pdb.score("mock_items") AS search_score FROM mock_items
       WHERE ("mock_items"."description" &&& 'running shoes')
       ORDER BY search_score DESC
     SQL
@@ -387,7 +387,7 @@ RSpec.describe "UserApi" do
                  .to_sql
 
     expected = <<~SQL.strip
-      SELECT mock_items.*, pdb.score("mock_items"."id") AS search_score, pdb.snippet("mock_items"."description") AS description_snippet FROM mock_items
+      SELECT mock_items.*, pdb.score("mock_items") AS search_score, pdb.snippet("mock_items"."description") AS description_snippet FROM mock_items
       WHERE ("mock_items"."description" &&& 'shoes')
     SQL
 
@@ -397,7 +397,7 @@ RSpec.describe "UserApi" do
     sql = MockItem.search(:description).match_all("shoes").with_score.with_score_explanation.to_sql
 
     expected = <<~SQL.strip
-      SELECT mock_items.*, pdb.score("mock_items"."id") AS search_score, pdb.explain_score("mock_items"."id") AS search_score_explanation FROM mock_items
+      SELECT mock_items.*, pdb.score("mock_items") AS search_score, pdb.explain_score("mock_items") AS search_score_explanation FROM mock_items
       WHERE ("mock_items"."description" &&& 'shoes')
     SQL
 
@@ -412,7 +412,7 @@ RSpec.describe "UserApi" do
                  .to_sql
 
     expected = <<~SQL.strip
-      SELECT mock_items.*, pdb.snippet("mock_items"."description") AS description_snippet, pdb.score("mock_items"."id") AS search_score FROM mock_items
+      SELECT mock_items.*, pdb.snippet("mock_items"."description") AS description_snippet, pdb.score("mock_items") AS search_score FROM mock_items
       WHERE ("mock_items"."description" &&& 'shoes')
     SQL
 
@@ -475,7 +475,7 @@ RSpec.describe "UserApi" do
                            .build_facet_query(fields: [:category], size: 10, order: nil)
                            .sql
 
-    expected = %(SELECT pdb.agg('{\"terms\":{\"field\":\"category\",\"size\":10}}') AS category_facet FROM (SELECT mock_items.* FROM mock_items WHERE \"mock_items\".\"in_stock\" = TRUE AND (\"mock_items\".\"id\" @@@ pdb.all())) paradedb_facet_source)
+    expected = %(SELECT pdb.agg('{\"terms\":{\"field\":\"category\",\"size\":10}}') AS category_facet FROM (SELECT mock_items.* FROM mock_items WHERE \"mock_items\".\"in_stock\" = TRUE AND (\"mock_items\" @@@ pdb.all())) paradedb_facet_source)
 
     assert_query_sql expected, facet_sql
   end
@@ -501,7 +501,7 @@ RSpec.describe "UserApi" do
                            .build_facet_query(fields: [:category], size: 10, order: nil)
                            .sql
 
-    assert_query_sql %(SELECT pdb.agg('{"terms":{"field":"category","size":10}}') AS category_facet FROM (SELECT mock_items.* FROM mock_items WHERE ("mock_items"."rating" > 3) AND ("mock_items"."id" @@@ pdb.all())) paradedb_facet_source), facet_sql
+    assert_query_sql %(SELECT pdb.agg('{"terms":{"field":"category","size":10}}') AS category_facet FROM (SELECT mock_items.* FROM mock_items WHERE ("mock_items"."rating" > 3) AND ("mock_items" @@@ pdb.all())) paradedb_facet_source), facet_sql
   end
   it "facets with mixed paradedb and standard predicates keeps existing paradedb predicate" do
     facet_sql = MockItem.where(in_stock: true)
@@ -522,7 +522,7 @@ RSpec.describe "UserApi" do
 
     expected = <<~SQL.strip
       SELECT mock_items.*, pdb.agg('{"terms":{"field":"category","size":10,"order":{"_count":"desc"}}}') OVER () AS _category_facet FROM mock_items
-      WHERE "mock_items"."in_stock" = TRUE AND ("mock_items"."id" @@@ pdb.all())
+      WHERE "mock_items"."in_stock" = TRUE AND ("mock_items" @@@ pdb.all())
       ORDER BY "mock_items"."id" ASC
       LIMIT 10
     SQL
@@ -627,7 +627,7 @@ RSpec.describe "UserApi" do
       )
     ).order(:id).limit(10).to_sql
 
-    assert_sql_equal %(SELECT mock_items.*, pdb.agg('{"value_count":{"field":"id"}}') FILTER (WHERE "mock_items"."category" === 'electronics') OVER () AS _electronics_count_facet FROM mock_items WHERE ("mock_items"."id" @@@ pdb.all()) ORDER BY "mock_items"."id" ASC LIMIT 10), sql
+    assert_sql_equal %(SELECT mock_items.*, pdb.agg('{"value_count":{"field":"id"}}') FILTER (WHERE "mock_items"."category" === 'electronics') OVER () AS _electronics_count_facet FROM mock_items WHERE ("mock_items" @@@ pdb.all()) ORDER BY "mock_items"."id" ASC LIMIT 10), sql
   end
   it "facets_agg supports filtered named aggregations" do
     facet_sql = MockItem.search(:description)
@@ -652,7 +652,7 @@ RSpec.describe "UserApi" do
   it "model with_agg class helper delegates to relation api" do
     sql = MockItem.with_agg(docs: ParadeDB::Aggregations.value_count(:id)).order(:id).limit(10).to_sql
 
-    assert_query_sql %(SELECT mock_items.*, pdb.agg('{"value_count":{"field":"id"}}') OVER () AS _docs_facet FROM mock_items WHERE ("mock_items"."id" @@@ pdb.all()) ORDER BY "mock_items"."id" ASC LIMIT 10), sql
+    assert_query_sql %(SELECT mock_items.*, pdb.agg('{"value_count":{"field":"id"}}') OVER () AS _docs_facet FROM mock_items WHERE ("mock_items" @@@ pdb.all()) ORDER BY "mock_items"."id" ASC LIMIT 10), sql
   end
   it "aggregate_by builds grouped aggregation query" do
     sql = MockItem.search(:category)
@@ -698,7 +698,7 @@ RSpec.describe "UserApi" do
   it "model aggregate_by adds match all when no paradedb predicate exists" do
     sql = MockItem.aggregate_by(:rating, agg: ParadeDB::Aggregations.value_count(:id)).to_sql
 
-    assert_query_sql %(SELECT "mock_items"."rating", pdb.agg('{"value_count":{"field":"id"}}') AS agg FROM "mock_items" WHERE ("mock_items"."id" @@@ pdb.all()) GROUP BY "mock_items"."rating"), sql
+    assert_query_sql %(SELECT "mock_items"."rating", pdb.agg('{"value_count":{"field":"id"}}') AS agg FROM "mock_items" WHERE ("mock_items" @@@ pdb.all()) GROUP BY "mock_items"."rating"), sql
   end
   it "with facets load requires order and limit" do
     rel = MockItem.search(:description)
@@ -727,12 +727,31 @@ RSpec.describe "UserApi" do
     assert_includes error.message, "ORDER BY"
   end
 
-  it "nearest adds match-all predicate and distance ordering" do
+  it "searches and ranks a table without a primary key" do
+    connection = ActiveRecord::Base.connection
+    connection.execute("CREATE TEMP TABLE keyless_docs (code int, body text, embedding pdb.vector(3))")
+    connection.execute("INSERT INTO keyless_docs VALUES (1, 'running shoes', '[1,0,0]'), (2, 'boots', '[0,1,0]')")
+    connection.execute("CREATE INDEX ON keyless_docs USING paradedb (code, body, embedding)")
+    model = Class.new(ActiveRecord::Base) do
+      include ParadeDB::Model
+      self.table_name = "keyless_docs"
+      self.primary_key = nil
+    end
+
+    result = model.search(:body).match_all("running").with_score.to_a
+    assert_equal 1, result.size
+    expect(result[0].search_score).to be_positive
+    assert_equal [1], model.nearest(:embedding, [1, 0, 0]).limit(1).pluck(:code)
+    expect(model.more_like_this(1, lookup: :code).to_sql).to include('"keyless_docs"."code" @@@')
+  ensure
+    connection.execute("DROP TABLE IF EXISTS pg_temp.keyless_docs")
+  end
+
+  it "nearest orders by distance without a match-all predicate" do
     sql = MockItem.nearest(:embedding, [1, 2, 3, 4, 5, 6, 7, 8]).limit(2).to_sql
 
     expected = <<~SQL.strip
       SELECT mock_items.* FROM mock_items
-      WHERE ("mock_items"."id" @@@ pdb.all())
       ORDER BY "mock_items"."embedding" <-> '[1.0,2.0,3.0,4.0,5.0,6.0,7.0,8.0]'::pdb.vector ASC
       LIMIT 2
     SQL
@@ -744,7 +763,6 @@ RSpec.describe "UserApi" do
 
     expected = <<~SQL.strip
       SELECT mock_items.* FROM mock_items
-      WHERE ("mock_items"."id" @@@ pdb.all())
       ORDER BY "mock_items"."embedding" <#> '[1.0,2.0,3.0,4.0,5.0,6.0,7.0,8.0]'::pdb.vector ASC
       LIMIT 2
     SQL
@@ -756,7 +774,6 @@ RSpec.describe "UserApi" do
 
     expected = <<~SQL.strip
       SELECT mock_items.* FROM mock_items
-      WHERE ("mock_items"."id" @@@ pdb.all())
       ORDER BY "mock_items"."embedding" <=> '[1.0,2.0,3.0,4.0,5.0,6.0,7.0,8.0]'::pdb.vector ASC
       LIMIT 2
     SQL
@@ -786,7 +803,6 @@ RSpec.describe "UserApi" do
     expected = <<~SQL.strip
       SELECT mock_items.* FROM mock_items
       WHERE "mock_items"."in_stock" = true
-        AND ("mock_items"."id" @@@ pdb.all())
       ORDER BY "mock_items"."embedding" <-> '[1.0,2.0,3.0,4.0,5.0,6.0,7.0,8.0]'::pdb.vector ASC
       LIMIT 5
     SQL
@@ -1142,11 +1158,11 @@ RSpec.describe "ModelPrimaryKeyRuntime" do
 
   after { remove_test_indexes }
 
-  it "with_score uses the model primary key" do
+  it "with_score uses the whole row" do
     sql = ModelPrimaryKeyMockItem.search(:description).match_all("wireless").with_score.order(search_score: :desc).limit(3).to_sql
 
     assert_query_sql <<~SQL, sql
-      SELECT mock_items.*, pdb.score("mock_items"."rating") AS search_score FROM mock_items
+      SELECT mock_items.*, pdb.score("mock_items") AS search_score FROM mock_items
       WHERE ("mock_items"."description" &&& 'wireless')
       ORDER BY search_score DESC
       LIMIT 3
@@ -1163,7 +1179,7 @@ RSpec.describe "ModelPrimaryKeyRuntime" do
     SQL
   end
 
-  it "with_facets uses the model primary key for match all" do
+  it "with_facets uses the whole row for match all" do
     relation = ModelPrimaryKeyMockItem.where(category: "Electronics")
                                  .extending(ParadeDB::SearchMethods)
                                  .with_facets(agg: { "value_count" => { "field" => "id" } })
@@ -1172,7 +1188,7 @@ RSpec.describe "ModelPrimaryKeyRuntime" do
 
     assert_query_sql <<~SQL, relation.to_sql
       SELECT mock_items.*, pdb.agg('{"value_count":{"field":"id"}}') OVER () AS _agg_facet FROM mock_items
-      WHERE "mock_items"."category" = 'Electronics' AND ("mock_items"."rating" @@@ pdb.all())
+      WHERE "mock_items"."category" = 'Electronics' AND ("mock_items" @@@ pdb.all())
       ORDER BY "mock_items"."id" ASC
       LIMIT 10
     SQL

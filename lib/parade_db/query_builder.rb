@@ -132,6 +132,10 @@ module ParadeDB
       infix("@@@", column_node(column), ::Arel::Nodes::NamedFunction.new("pdb.parse", args))
     end
 
+    def whole_row
+      arel_table
+    end
+
     def match_all(column)
       infix("@@@", column_node(column), ::Arel::Nodes::NamedFunction.new("pdb.all", []))
     end
@@ -210,7 +214,7 @@ module ParadeDB
 
     def column_node(column)
       case column
-      when ::Arel::Attributes::Attribute, ::Arel::Nodes::Node, ::Arel::Nodes::SqlLiteral
+      when ::Arel::Table, ::Arel::Attributes::Attribute, ::Arel::Nodes::Node, ::Arel::Nodes::SqlLiteral
         column
       when Symbol, String
         @table ? arel_table[column.to_sym] : ::Arel.sql(column.to_s)

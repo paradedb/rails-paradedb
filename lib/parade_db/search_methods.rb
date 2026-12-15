@@ -97,10 +97,6 @@ module ParadeDB
       klass.table_name
     end
 
-    def primary_key
-      klass.primary_key || :id
-    end
-
     # ---- ParadeDB search entrypoints ----
 
     def search(column)
@@ -232,24 +228,31 @@ module ParadeDB
       where(grouped(node))
     end
 
-    def more_like_this(key, fields: nil, **options)
+    def more_like_this(key, fields: nil, lookup: nil, **options)
       ensure_paradedb_runtime!
-      row_identifier = primary_key
+      row_identifier = lookup || klass.primary_key
+      if lookup && !klass.column_names.include?(lookup.to_s)
+        raise ArgumentError, "Unknown lookup column: #{lookup}"
+      end
+      unless row_identifier.is_a?(String) || row_identifier.is_a?(Symbol)
+        raise ArgumentError, "Specify an indexed column with lookup: for more_like_this"
+      end
+
       key_value = more_like_this_key_value(key, row_identifier)
-      pk_node = builder[row_identifier]
+      lookup_node = builder[row_identifier]
       mlt_options = normalize_more_like_this_options(options)
-      node = builder.more_like_this(pk_node, key_value, fields: fields, options: mlt_options)
+      node = builder.more_like_this(lookup_node, key_value, fields: fields, options: mlt_options)
       where(grouped(node))
     end
 
     # ---- Decorators ----
 
     def with_score
-      with_projection(builder.score(primary_key).as("search_score"))
+      with_projection(builder.score(builder.whole_row).as("search_score"))
     end
 
     def with_score_explanation
-      with_projection(builder.explain_score(primary_key).as("search_score_explanation"))
+      with_projection(builder.explain_score(builder.whole_row).as("search_score_explanation"))
     end
 
     def with_snippet(column, start_tag: nil, end_tag: nil, max_chars: nil)
@@ -317,7 +320,6 @@ module ParadeDB
       facet_args = normalize_facet_inputs(fields: fields, size: size, order: order, missing: missing, agg: agg)
       FacetQuery.new(
         relation: self,
-        primary_key: primary_key,
         builder: builder,
         fields: facet_args[:fields],
         size: facet_args[:size],
@@ -399,8 +401,6 @@ module ParadeDB
     end
 
     # Orders by vector distance for Top-K pushdown inside the ParadeDB index.
-    # Adds `primary_key @@@ pdb.all()` when the relation has no ParadeDB predicate,
-    # since vector ordering requires a @@@ predicate to activate the index scan.
     # Callers must add `.limit(k)`; the metric defaults to the index opclass metric.
     def nearest(column, vector, metric: nil)
       ensure_paradedb_runtime!
@@ -409,8 +409,7 @@ module ParadeDB
         column, vector, metric: resolved_metric, pgvector: Vector.pgvector_column?(klass.column_for_attribute(column.to_s))
       )
 
-      rel = has_paradedb_predicate? ? self : ensure_paradedb_predicate
-      rel.order(node.asc)
+      order(node.asc)
     end
 
     def has_paradedb_predicate?
@@ -419,7 +418,7 @@ module ParadeDB
 
     def ensure_paradedb_predicate
       # Add pdb.all() sentinel to force aggregate pushdown
-      where(grouped(builder.match_all(primary_key)))
+      where(grouped(builder.match_all(builder.whole_row)))
     end
 
     private
@@ -590,7 +589,6 @@ module ParadeDB
     def build_aggregation_query(agg_specs, exact: nil, visibility: nil)
       AggregationQuery.new(
         relation: self,
-        primary_key: primary_key,
         builder: builder,
         agg_specs: agg_specs,
         exact: exact,
@@ -801,11 +799,10 @@ module ParadeDB
     class FacetQuery
       attr_reader :relation, :connection
 
-      def initialize(relation:, primary_key:, builder:, fields:, size:, order:, missing:, agg:, exact:, visibility: nil, connection:)
+      def initialize(relation:, builder:, fields:, size:, order:, missing:, agg:, exact:, visibility: nil, connection:)
         @connection = connection
         @relation = build_relation(
           relation: relation,
-          primary_key: primary_key,
           builder: builder,
           fields: fields,
           size: size,
@@ -827,12 +824,12 @@ module ParadeDB
 
       private
 
-      def build_relation(relation:, primary_key:, builder:, fields:, size:, order:, missing:, agg:, exact:, visibility: nil)
+      def build_relation(relation:, builder:, fields:, size:, order:, missing:, agg:, exact:, visibility: nil)
         predicate_scope = relation.except(:select, :order, :limit, :offset, :group, :having, :distinct)
         predicate_scope = predicate_scope.select(relation.klass.arel_table[::Arel.star]) if predicate_scope.select_values.empty?
 
         unless PredicateInspector.relation_has_paradedb_predicate?(predicate_scope)
-          predicate_scope = predicate_scope.where(::Arel::Nodes::Grouping.new(builder.match_all(primary_key)))
+          predicate_scope = predicate_scope.where(::Arel::Nodes::Grouping.new(builder.match_all(builder.whole_row)))
         end
 
         source_alias = "paradedb_facet_source"
@@ -881,12 +878,11 @@ module ParadeDB
     class AggregationQuery
       attr_reader :relation, :connection
 
-      def initialize(relation:, primary_key:, builder:, agg_specs:, exact:, visibility: nil, connection:)
+      def initialize(relation:, builder:, agg_specs:, exact:, visibility: nil, connection:)
         @connection = connection
         @agg_specs = agg_specs
         @relation = build_relation(
           relation: relation,
-          primary_key: primary_key,
           builder: builder,
           agg_specs: agg_specs,
           exact: exact,
@@ -907,12 +903,12 @@ module ParadeDB
 
       attr_reader :agg_specs
 
-      def build_relation(relation:, primary_key:, builder:, agg_specs:, exact:, visibility: nil)
+      def build_relation(relation:, builder:, agg_specs:, exact:, visibility: nil)
         predicate_scope = relation.except(:select, :order, :limit, :offset, :group, :having, :distinct)
         predicate_scope = predicate_scope.select(relation.klass.arel_table[::Arel.star]) if predicate_scope.select_values.empty?
 
         unless PredicateInspector.relation_has_paradedb_predicate?(predicate_scope)
-          predicate_scope = predicate_scope.where(::Arel::Nodes::Grouping.new(builder.match_all(primary_key)))
+          predicate_scope = predicate_scope.where(::Arel::Nodes::Grouping.new(builder.match_all(builder.whole_row)))
         end
 
         source_alias = "paradedb_agg_source"

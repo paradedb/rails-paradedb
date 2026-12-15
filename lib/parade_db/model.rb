@@ -85,6 +85,7 @@ module ParadeDB
         QueryBuilder.new(table_name).vector_distance(column, vector, metric: :cosine, pgvector: Vector.pgvector_column?(column_for_attribute(column.to_s)))
       end
 
+      # Negative inner product. Sort ascending for the largest inner products first.
       def inner_product(column, vector)
         ensure_postgres!
         QueryBuilder.new(table_name).vector_distance(column, vector, metric: :ip, pgvector: Vector.pgvector_column?(column_for_attribute(column.to_s)))
