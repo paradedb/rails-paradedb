@@ -334,6 +334,12 @@ RSpec.describe "UserApi" do
 
     assert_query_sql expected, sql
   end
+  it "applies snippet options independently" do
+    matches = MockItem.search(:description).match_all("shoes")
+    expect(matches.with_snippet(:description, max_chars: 30).first.description_snippet).not_to be_empty
+    expect(matches.with_snippet(:description, end_tag: "</mark>").first.description_snippet.downcase).to include("<b>shoes</mark>")
+  end
+
   it "with snippet custom" do
     sql = MockItem.search(:description)
                  .match_all("running shoes")
@@ -341,7 +347,7 @@ RSpec.describe "UserApi" do
                  .to_sql
 
     expected = <<~SQL.strip
-      SELECT mock_items.*, pdb.snippet("mock_items"."description", '<mark>', '</mark>', 100) AS description_snippet FROM mock_items
+      SELECT mock_items.*, pdb.snippet("mock_items"."description", start_tag => '<mark>', end_tag => '</mark>', max_num_chars => 100) AS description_snippet FROM mock_items
       WHERE ("mock_items"."description" &&& 'running shoes')
     SQL
 

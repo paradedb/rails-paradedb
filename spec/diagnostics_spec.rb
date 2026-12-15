@@ -7,6 +7,24 @@ RSpec.describe "Diagnostics" do
     setup_test_index
   end
 
+  it "estimates a quantized index using provided samples" do
+    conn = ActiveRecord::Base.connection
+    conn.execute(<<~SQL)
+      CREATE TEMP TABLE estimator_items (id integer PRIMARY KEY, embedding pdb.vector(64));
+      INSERT INTO estimator_items
+      SELECT i, (SELECT json_agg(sin(i * n))::text FROM generate_series(1,64) AS n)::pdb.vector
+      FROM generate_series(1,1500) AS i;
+      CREATE INDEX estimator_idx ON estimator_items USING paradedb (id, embedding pdb.vector_l2_ops)
+      WITH (quantization='[1]');
+    SQL
+    row = ParadeDB::Diagnostics.vector_estimator_info("estimator_idx", "embedding", queries: [Array.new(64, 1.0)]).first
+    expect(row["query_source"]).to eq("provided")
+    expect(row["query_count"]).to eq(1)
+    expect(row["sample_rows"]).to be_positive
+  ensure
+    conn.execute("DROP TABLE IF EXISTS pg_temp.estimator_items")
+  end
+
   it "indexes helper returns paradedb index metadata" do
     rows = ParadeDB.paradedb_indexes
     assert_kind_of Array, rows
