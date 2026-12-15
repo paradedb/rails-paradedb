@@ -4,13 +4,21 @@ require_relative "tokenizer_sql"
 
 module ParadeDB
   module MigrationHelpers
+    def self.resolve_index_klass(index_klass)
+      return index_klass unless index_klass.is_a?(String)
+
+      index_klass.split("::").inject(Object) { |ctx, name| ctx.const_get(name) }
+    rescue NameError
+      raise ParadeDB::InvalidIndexDefinition, "Unknown index class #{index_klass.inspect}"
+    end
+
     def create_paradedb_index(index_klass, if_not_exists: false, concurrently: false)
       ensure_postgresql_adapter!
       if concurrently && transaction_open_for_paradedb?
         raise ArgumentError, "create_paradedb_index concurrently: true cannot run inside a transaction"
       end
 
-      resolved = resolve_index_klass(index_klass)
+      resolved = ParadeDB::MigrationHelpers.resolve_index_klass(index_klass)
       compiled = resolved.compiled_definition
       execute(build_create_sql(compiled, if_not_exists: if_not_exists, concurrently: concurrently))
       remember_schema_index_reference(resolved)
@@ -18,7 +26,7 @@ module ParadeDB
 
     def replace_paradedb_index(index_klass)
       ensure_postgresql_adapter!
-      resolved = resolve_index_klass(index_klass)
+      resolved = ParadeDB::MigrationHelpers.resolve_index_klass(index_klass)
       compiled = resolved.compiled_definition
       remove_paradedb_index(compiled.table_name, name: compiled.index_name, if_exists: true)
       execute(build_create_sql(compiled, if_not_exists: false))
@@ -85,13 +93,11 @@ module ParadeDB
       prefix = if_not_exists ? "IF NOT EXISTS " : ""
       fields_sql = compiled.entries.map { |entry| paradedb_entry_sql(entry) }.join(", ")
       with_options_sql = paradedb_with_options_sql(compiled)
-      with_clause = with_options_sql.empty? ? "" : "\nWITH (#{with_options_sql})"
-      where_sql = compiled.where ? "\nWHERE #{compiled.where}" : ""
+      with_clause = with_options_sql.empty? ? "" : " WITH (#{with_options_sql})"
+      where_sql = compiled.where ? " WHERE #{compiled.where}" : ""
 
-      <<~SQL.strip.gsub(/\s+/, " ")
-        CREATE INDEX#{modifier} #{prefix}#{quote_table_name(compiled.index_name)} ON #{quote_table_name(compiled.table_name)}
-        USING paradedb (#{fields_sql})#{with_clause}#{where_sql}
-      SQL
+      "CREATE INDEX#{modifier} #{prefix}#{quote_table_name(compiled.index_name)} ON #{quote_table_name(compiled.table_name)} " \
+        "USING paradedb (#{fields_sql})#{with_clause}#{where_sql}"
     end
 
     def paradedb_with_options_sql(compiled)
@@ -196,21 +202,6 @@ module ParadeDB
         raise ParadeDB::InvalidIndexDefinition,
               "unsupported tokenizer positional arg type: #{value.class}"
       end
-    end
-
-    def resolve_index_klass(index_klass)
-      case index_klass
-      when String
-        resolve_named_constant(index_klass)
-      else
-        index_klass
-      end
-    end
-
-    def resolve_named_constant(name)
-      name.to_s.split("::").inject(Object) { |ctx, const_name| ctx.const_get(const_name) }
-    rescue NameError
-      raise ParadeDB::InvalidIndexDefinition, "Unknown index class #{name.inspect}"
     end
 
     def remember_schema_index_reference(index_klass)
@@ -888,7 +879,7 @@ if defined?(ActiveRecord::Migration::CommandRecorder)
 
       def invert_create_paradedb_index(args)
         index_klass, = args
-        compiled = resolve_paradedb_index_klass(index_klass).compiled_definition
+        compiled = ParadeDB::MigrationHelpers.resolve_index_klass(index_klass).compiled_definition
         remove_options = Hash.ruby2_keywords_hash(name: compiled.index_name, if_exists: true)
 
         [:remove_paradedb_index, [compiled.table_name, remove_options]]
@@ -918,17 +909,6 @@ if defined?(ActiveRecord::Migration::CommandRecorder)
       def invert_reindex_paradedb_index(_args)
         raise ActiveRecord::IrreversibleMigration,
               "reindex_paradedb_index is not automatically reversible. Use #up/#down or #reversible."
-      end
-
-      def resolve_paradedb_index_klass(index_klass)
-        case index_klass
-        when String
-          index_klass.to_s.split("::").inject(Object) { |ctx, const_name| ctx.const_get(const_name) }
-        else
-          index_klass
-        end
-      rescue NameError
-        raise ParadeDB::InvalidIndexDefinition, "Unknown index class #{index_klass.inspect}"
       end
 
       def symbolize_options_hash(options)
