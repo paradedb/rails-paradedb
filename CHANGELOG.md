@@ -4,10 +4,18 @@ All notable changes to this project will be documented in this file. The format 
 
 ## [Unreleased]
 
+## [0.19.0] - 2026-12-15
+
 ### Changed
 
 - **Breaking:** Require ParadeDB / pg_search 0.28.1 or newer.
 - `ParadeDB::Diagnostics.vector_info`, `vector_config` and `vector_estimator_info` call the `pdb` functions in place of the `paradedb` ones, which ParadeDB has deprecated.
+
+### Fixed
+
+- Support ranked search on tables without a primary key.
+- Preserve quoted literals and named regex patterns when dumping indexes to Ruby.
+- Allow snippet options to be set independently.
 
 ## [0.18.0] - 2026-12-08
 
@@ -258,6 +266,7 @@ All notable changes to this project will be documented in this file. The format 
 - Schema dump/load round-trip for tokenizer configuration and index options
   (including `target_segment_count`)
 
+[0.19.0]: https://github.com/paradedb/rails-paradedb/compare/v0.18.0...v0.19.0
 [0.18.0]: https://github.com/paradedb/rails-paradedb/compare/v0.17.0...v0.18.0
 [0.17.0]: https://github.com/paradedb/rails-paradedb/compare/v0.16.0...v0.17.0
 [0.16.0]: https://github.com/paradedb/rails-paradedb/compare/v0.15.0...v0.16.0
