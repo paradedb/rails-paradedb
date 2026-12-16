@@ -45,7 +45,7 @@ The official [ActiveRecord](https://guides.rubyonrails.org/active_record_basics.
 | Ruby                 | 3.4+      |
 | Rails                | 7.2+      |
 | PostgreSQL           | 15+       |
-| ParadeDB / pg_search | 0.28.0+   |
+| ParadeDB / pg_search | 0.28.1+   |
 
 ## Contributing
 

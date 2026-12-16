@@ -37,13 +37,13 @@ RSpec.describe "IndexDsl" do
   it "compiles vector index build options and renders them in WITH" do
     klass = Class.new(ParadeDB::Index) do
       self.table_name = :mock_items
-      self.index_options = { training_sample_ratio: 0.01, target_leaf_size: 32, partition_by: ["id"], target_segment_count: 8, quantization: [1, 4] }
+      self.index_options = { training_sample_ratio: 0.01, target_leaf_size: 32, partition_by: ["embedding"], target_segment_count: 8, quantization: [1, 4] }
       self.fields = { id: {}, description: nil, embedding: { metric: :cosine } }
     end
 
     compiled = klass.compiled_definition
     assert_equal(
-      { training_sample_ratio: 0.01, target_leaf_size: 32, partition_by: ["id"], target_segment_count: 8, quantization: [1, 4] },
+      { training_sample_ratio: 0.01, target_leaf_size: 32, partition_by: ["embedding"], target_segment_count: 8, quantization: [1, 4] },
       compiled.index_options
     )
 
@@ -51,7 +51,7 @@ RSpec.describe "IndexDsl" do
     assert_sql_equal <<~SQL, sql
       CREATE INDEX mock_items_search_idx ON mock_items
       USING paradedb (id, description, embedding pdb.vector_cosine_ops)
-      WITH (training_sample_ratio=0.01, target_leaf_size=32, partition_by='id', target_segment_count=8, quantization='[1,4]')
+      WITH (training_sample_ratio=0.01, target_leaf_size=32, partition_by='embedding', target_segment_count=8, quantization='[1,4]')
     SQL
   end
 
@@ -130,10 +130,10 @@ RSpec.describe "IndexDsl" do
 
     options = conn.send(
       :extract_paradedb_index_options,
-      [ "training_sample_ratio=0.01", "target_leaf_size=32", "partition_by=id", "target_segment_count=8", "quantization=[1,4]", ""]
+      [ "training_sample_ratio=0.01", "target_leaf_size=32", "partition_by=embedding", "target_segment_count=8", "quantization=[1,4]", ""]
     )
     assert_equal(
-      { training_sample_ratio: 0.01, target_leaf_size: 32, partition_by: ["id"], target_segment_count: 8, quantization: [1, 4] },
+      { training_sample_ratio: 0.01, target_leaf_size: 32, partition_by: ["embedding"], target_segment_count: 8, quantization: [1, 4] },
       options
     )
 

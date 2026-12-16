@@ -134,7 +134,7 @@ def setup_test_schema
   connection = ActiveRecord::Base.connection
   connection.execute("CREATE EXTENSION IF NOT EXISTS pg_search;")
   connection.drop_table(:mock_items, if_exists: true)
-  connection.execute("CALL paradedb.create_paradedb_test_table(schema_name => 'public', table_name => 'mock_items');")
+  connection.execute("CALL pdb.create_paradedb_test_table(schema_name => 'public', table_name => 'mock_items');")
 
   setup_test_index
 end
