@@ -581,7 +581,7 @@ module ParadeDB
 
       return { tokenizer: normalized_name, options: {} } if args_sql.nil? || args_sql.strip.empty?
 
-      parsed_args = parse_tokenizer_arguments(split_sql_arguments(args_sql))
+      parsed_args = parse_tokenizer_arguments(split_sql_arguments(args_sql), normalized_name)
       return { tokenizer: normalized_name, options: {} } if parsed_args.nil?
 
       positional = parsed_args[:positional].dup
@@ -698,7 +698,7 @@ module ParadeDB
       parts
     end
 
-    def parse_tokenizer_arguments(arguments)
+    def parse_tokenizer_arguments(arguments, tokenizer)
       positional = []
       named = {}
 
@@ -710,6 +710,12 @@ module ParadeDB
         end
 
         literal = parse_sql_literal(argument)
+        # Keep the pattern intact, including any commas and equals signs.
+        if tokenizer == "regex_pattern" && literal.to_s.start_with?("pattern=")
+          positional << literal
+          next
+        end
+
         if literal.is_a?(String) && literal.include?("=")
           config_parts = literal.split(",").map(&:strip).reject(&:empty?)
           parsed_all = config_parts.all? { |part| split_assignment(part).is_a?(Array) }

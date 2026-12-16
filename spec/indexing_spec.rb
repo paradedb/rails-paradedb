@@ -326,6 +326,9 @@ RSpec.describe "IndexDsl" do
         id: {},
         description: {
           tokenizer: ParadeDB::Tokenizer.ngram(2, 5, options: {prefix_only: true, alias: "description_ngram"})
+        },
+        category: {
+          tokenizer: ParadeDB::Tokenizer.regex_pattern("pattern=a=b")
         }
       }
     end
