@@ -3,6 +3,16 @@
 require "spec_helper"
 
 RSpec.describe "IndexDsl" do
+  it "preserves spaces inside partial index literals" do
+    index = Class.new(ParadeDB::Index) do
+      self.table_name = :mock_items
+      self.fields = { id: {}, description: {} }
+      self.where = "description = 'a  b'"
+    end
+    sql = ActiveRecord::Base.connection.send(:build_create_sql, index.compiled_definition, if_not_exists: false)
+    expect(sql).to include("WHERE description = 'a  b'")
+  end
+
   it "compiles structured hash fields with index_options" do
     klass = Class.new(ParadeDB::Index) do
       self.table_name = :mock_items
@@ -27,13 +37,13 @@ RSpec.describe "IndexDsl" do
   it "compiles vector index build options and renders them in WITH" do
     klass = Class.new(ParadeDB::Index) do
       self.table_name = :mock_items
-      self.index_options = { training_sample_ratio: 0.01, target_leaf_size: 32, partition_by: ["id"], target_segment_count: 8, quantization: [1, 4] }
+      self.index_options = { training_sample_ratio: 0.01, target_leaf_size: 32, partition_by: ["embedding"], target_segment_count: 8, quantization: [1, 4] }
       self.fields = { id: {}, description: nil, embedding: { metric: :cosine } }
     end
 
     compiled = klass.compiled_definition
     assert_equal(
-      { training_sample_ratio: 0.01, target_leaf_size: 32, partition_by: ["id"], target_segment_count: 8, quantization: [1, 4] },
+      { training_sample_ratio: 0.01, target_leaf_size: 32, partition_by: ["embedding"], target_segment_count: 8, quantization: [1, 4] },
       compiled.index_options
     )
 
@@ -41,7 +51,7 @@ RSpec.describe "IndexDsl" do
     assert_sql_equal <<~SQL, sql
       CREATE INDEX mock_items_search_idx ON mock_items
       USING paradedb (id, description, embedding pdb.vector_cosine_ops)
-      WITH (training_sample_ratio=0.01, target_leaf_size=32, partition_by='id', target_segment_count=8, quantization='[1,4]')
+      WITH (training_sample_ratio=0.01, target_leaf_size=32, partition_by='embedding', target_segment_count=8, quantization='[1,4]')
     SQL
   end
 
@@ -120,10 +130,10 @@ RSpec.describe "IndexDsl" do
 
     options = conn.send(
       :extract_paradedb_index_options,
-      [ "training_sample_ratio=0.01", "target_leaf_size=32", "partition_by=id", "target_segment_count=8", "quantization=[1,4]", ""]
+      [ "training_sample_ratio=0.01", "target_leaf_size=32", "partition_by=embedding", "target_segment_count=8", "quantization=[1,4]", ""]
     )
     assert_equal(
-      { training_sample_ratio: 0.01, target_leaf_size: 32, partition_by: ["id"], target_segment_count: 8, quantization: [1, 4] },
+      { training_sample_ratio: 0.01, target_leaf_size: 32, partition_by: ["embedding"], target_segment_count: 8, quantization: [1, 4] },
       options
     )
 
@@ -611,6 +621,10 @@ end
 
 RSpec.describe "IndexRuntimeFeatures" do
   before do
+    Object.const_set("RuntimeProduct", Class.new(ActiveRecord::Base) do
+      self.table_name = :mock_items
+      include ParadeDB::Model
+    end)
     @previous_mode = ParadeDB.index_validation_mode
     ParadeDB.index_validation_mode = :off
 
@@ -657,10 +671,6 @@ RSpec.describe "IndexRuntimeFeatures" do
   end
 
   it "search raises FieldNotIndexed for non-indexed fields" do
-    Object.const_set("RuntimeProduct", Class.new(ActiveRecord::Base) do
-      self.table_name = :mock_items
-      include ParadeDB::Model
-    end)
     Object.const_set("RuntimeProductIndex", Class.new(ParadeDB::Index) do
       self.table_name = :mock_items
       self.fields = { id: {}, description: {} }
@@ -674,10 +684,6 @@ RSpec.describe "IndexRuntimeFeatures" do
   end
 
   it "relation search raises FieldNotIndexed for non-indexed fields" do
-    Object.const_set("RuntimeProduct", Class.new(ActiveRecord::Base) do
-      self.table_name = :mock_items
-      include ParadeDB::Model
-    end)
     Object.const_set("RuntimeProductIndex", Class.new(ParadeDB::Index) do
       self.table_name = :mock_items
       self.fields = { id: {}, description: {} }
@@ -693,10 +699,6 @@ RSpec.describe "IndexRuntimeFeatures" do
   end
 
   it "search uses alias cast for aliased index fields" do
-    Object.const_set("RuntimeProduct", Class.new(ActiveRecord::Base) do
-      self.table_name = :mock_items
-      include ParadeDB::Model
-    end)
     Object.const_set("RuntimeProductIndex", Class.new(ParadeDB::Index) do
       self.table_name = :mock_items
       self.fields = {
@@ -714,10 +716,6 @@ RSpec.describe "IndexRuntimeFeatures" do
   end
 
   it "relation search uses alias cast for aliased index fields" do
-    Object.const_set("RuntimeProduct", Class.new(ActiveRecord::Base) do
-      self.table_name = :mock_items
-      include ParadeDB::Model
-    end)
     Object.const_set("RuntimeProductIndex", Class.new(ParadeDB::Index) do
       self.table_name = :mock_items
       self.fields = {
@@ -735,10 +733,6 @@ RSpec.describe "IndexRuntimeFeatures" do
   end
 
   it "aggregate_by rejects text fields without a literal tokenizer" do
-    Object.const_set("RuntimeProduct", Class.new(ActiveRecord::Base) do
-      self.table_name = :mock_items
-      include ParadeDB::Model
-    end)
     Object.const_set("RuntimeProductIndex", Class.new(ParadeDB::Index) do
       self.table_name = :mock_items
       self.fields = {
@@ -759,10 +753,6 @@ RSpec.describe "IndexRuntimeFeatures" do
   end
 
   it "aggregate_by rejects aliased text fields with a non-literal tokenizer" do
-    Object.const_set("RuntimeProduct", Class.new(ActiveRecord::Base) do
-      self.table_name = :mock_items
-      include ParadeDB::Model
-    end)
     Object.const_set("RuntimeProductIndex", Class.new(ParadeDB::Index) do
       self.table_name = :mock_items
       self.fields = {
@@ -783,10 +773,6 @@ RSpec.describe "IndexRuntimeFeatures" do
   end
 
   it "aggregate_by resolves literal-tokenized aliased fields to the indexed source column" do
-    Object.const_set("RuntimeProduct", Class.new(ActiveRecord::Base) do
-      self.table_name = :mock_items
-      include ParadeDB::Model
-    end)
     Object.const_set("RuntimeProductIndex", Class.new(ParadeDB::Index) do
       self.table_name = :mock_items
       self.fields = {
@@ -804,10 +790,6 @@ RSpec.describe "IndexRuntimeFeatures" do
   end
 
   it "filtered with_agg resolves aliased fields to a search alias cast" do
-    Object.const_set("RuntimeProduct", Class.new(ActiveRecord::Base) do
-      self.table_name = :mock_items
-      include ParadeDB::Model
-    end)
     Object.const_set("RuntimeProductIndex", Class.new(ParadeDB::Index) do
       self.table_name = :mock_items
       self.fields = {
@@ -832,10 +814,6 @@ RSpec.describe "IndexRuntimeFeatures" do
   end
 
   it "filtered facets_agg resolves aliased fields against the aggregation source alias" do
-    Object.const_set("RuntimeProduct", Class.new(ActiveRecord::Base) do
-      self.table_name = :mock_items
-      include ParadeDB::Model
-    end)
     Object.const_set("RuntimeProductIndex", Class.new(ParadeDB::Index) do
       self.table_name = :mock_items
       self.fields = {
@@ -865,10 +843,6 @@ RSpec.describe "IndexRuntimeFeatures" do
   end
 
   it "facets raises FieldNotIndexed for non-indexed facet fields" do
-    Object.const_set("RuntimeProduct", Class.new(ActiveRecord::Base) do
-      self.table_name = :mock_items
-      include ParadeDB::Model
-    end)
     Object.const_set("RuntimeProductIndex", Class.new(ParadeDB::Index) do
       self.table_name = :mock_items
       self.fields = { id: {}, description: {} }

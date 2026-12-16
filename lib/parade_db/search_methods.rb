@@ -253,18 +253,7 @@ module ParadeDB
     end
 
     def with_snippet(column, start_tag: nil, end_tag: nil, max_chars: nil)
-      formatted_args = []
-      formatted_args << start_tag unless start_tag.nil?
-      formatted_args << end_tag unless end_tag.nil?
-      formatted_args << Integer(max_chars) unless max_chars.nil?
-
-      snippet =
-        if formatted_args.empty?
-          builder.snippet(column)
-        else
-          builder.snippet(column, *formatted_args)
-        end
-
+      snippet = builder.snippet(column, start_tag: start_tag, end_tag: end_tag, max_num_chars: max_chars.nil? ? nil : Integer(max_chars))
       with_projection(snippet.as("#{column}_snippet"))
     end
 
@@ -326,7 +315,7 @@ module ParadeDB
     def build_facet_query(fields:, size: 10, order: :count_desc, missing: nil, agg: nil, exact: nil, visibility: nil)
       ensure_paradedb_runtime!
       facet_args = normalize_facet_inputs(fields: fields, size: size, order: order, missing: missing, agg: agg)
-      FacetQuery.build(
+      FacetQuery.new(
         relation: self,
         primary_key: primary_key,
         builder: builder,
@@ -599,7 +588,7 @@ module ParadeDB
     end
 
     def build_aggregation_query(agg_specs, exact: nil, visibility: nil)
-      AggregationQuery.build(
+      AggregationQuery.new(
         relation: self,
         primary_key: primary_key,
         builder: builder,
@@ -812,22 +801,6 @@ module ParadeDB
     class FacetQuery
       attr_reader :relation, :connection
 
-      def self.build(relation:, primary_key:, builder:, fields:, size:, order:, missing:, agg:, exact:, visibility: nil, connection:)
-        new(
-          relation: relation,
-          primary_key: primary_key,
-          builder: builder,
-          fields: fields,
-          size: size,
-          order: order,
-          missing: missing,
-          agg: agg,
-          exact: exact,
-          visibility: visibility,
-          connection: connection
-        )
-      end
-
       def initialize(relation:, primary_key:, builder:, fields:, size:, order:, missing:, agg:, exact:, visibility: nil, connection:)
         @connection = connection
         @relation = build_relation(
@@ -907,18 +880,6 @@ module ParadeDB
 
     class AggregationQuery
       attr_reader :relation, :connection
-
-      def self.build(relation:, primary_key:, builder:, agg_specs:, exact:, visibility: nil, connection:)
-        new(
-          relation: relation,
-          primary_key: primary_key,
-          builder: builder,
-          agg_specs: agg_specs,
-          exact: exact,
-          visibility: visibility,
-          connection: connection
-        )
-      end
 
       def initialize(relation:, primary_key:, builder:, agg_specs:, exact:, visibility: nil, connection:)
         @connection = connection

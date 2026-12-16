@@ -164,15 +164,13 @@ module ParadeDB
       ::Arel::Nodes::NamedFunction.new("pdb.explain_score", [column_node(key)])
     end
 
-    def snippet(column, *args)
-      ::Arel::Nodes::NamedFunction.new("pdb.snippet", [column_node(column)] + args.map { |arg| quoted_value(arg) })
+    def snippet(column, start_tag: nil, end_tag: nil, max_num_chars: nil)
+      args = snippet_args(column, start_tag, end_tag, max_num_chars)
+      ::Arel::Nodes::NamedFunction.new("pdb.snippet", args)
     end
 
     def snippets(column, start_tag: nil, end_tag: nil, max_num_chars: nil, limit: nil, offset: nil, sort_by: nil)
-      args = [column_node(column)]
-      args << keyword_arg_node("start_tag", start_tag) unless start_tag.nil?
-      args << keyword_arg_node("end_tag", end_tag) unless end_tag.nil?
-      args << keyword_arg_node("max_num_chars", max_num_chars) unless max_num_chars.nil?
+      args = snippet_args(column, start_tag, end_tag, max_num_chars)
       args << keyword_arg_node("limit", limit, quoted_name: true) unless limit.nil?
       args << keyword_arg_node("offset", offset, quoted_name: true) unless offset.nil?
       args << keyword_arg_node("sort_by", sort_by) unless sort_by.nil?
@@ -367,6 +365,14 @@ module ParadeDB
     def mlt_option_node(name, value)
       rendered = name.to_sym == :stopwords ? array_node(Array(value).map { |term| quoted_value(term.to_s) }) : quoted_value(value)
       ::Arel::Nodes::InfixOperation.new("=>", ::Arel.sql(name.to_s), rendered)
+    end
+
+    def snippet_args(column, start_tag, end_tag, max_num_chars)
+      args = [column_node(column)]
+      args << keyword_arg_node("start_tag", start_tag) unless start_tag.nil?
+      args << keyword_arg_node("end_tag", end_tag) unless end_tag.nil?
+      args << keyword_arg_node("max_num_chars", max_num_chars) unless max_num_chars.nil?
+      args
     end
 
     def keyword_arg_node(name, value, quoted_name: false)
