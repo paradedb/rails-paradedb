@@ -144,8 +144,6 @@ module ParadeDB
       where(grouped(node))
     end
 
-    # @example
-    #   MockItem.search(:description).regex("key.*", boost: 2)
     def regex(pattern, boost: nil)
       require_search_field!
 
