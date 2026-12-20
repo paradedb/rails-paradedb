@@ -160,6 +160,28 @@ RSpec.describe "UserApi" do
     sql = MockItem.search(:description).regex("run.*shoes").to_sql
     assert_query_sql %(SELECT mock_items.* FROM mock_items WHERE ("mock_items"."description" @@@ pdb.regex('run.*shoes'))), sql
   end
+  it "boosts the regex query rather than its pattern" do
+    search = MockItem.search(:description)
+    boosted = search.regex("key.*", boost: 2)
+    assert_query_sql %(SELECT mock_items.* FROM mock_items WHERE ("mock_items"."description" @@@ pdb.regex('key.*')::pdb.boost(2))), boosted.to_sql
+    assert_equal boosted.to_sql, search.regex(ParadeDB.boost("key.*", 2)).to_sql
+
+    matches = search.regex("key.*").with_score.order(:id).to_a
+    expect(matches).not_to be_empty
+    expect(boosted.with_score.order(:id).map { |row| [row.id, row.search_score] })
+      .to eq(matches.map { |row| [row.id, row.search_score * 2] })
+  end
+
+  it "rejects a nonnumeric regex boost" do
+    expect { MockItem.search(:description).regex("key.*", boost: "high") }
+      .to raise_error(ArgumentError, /factor must be numeric/)
+  end
+
+  it "rejects two boosts on the same regex" do
+    expect { MockItem.search(:description).regex(ParadeDB.boost("key.*", 2), boost: 3) }
+      .to raise_error(ArgumentError, /boost specified twice/)
+  end
+
   it "regex phrase" do
     sql = MockItem.search(:description).regex_phrase("run.*", "sho.*", slop: 2, max_expansions: 100).to_sql
     assert_query_sql %(SELECT mock_items.* FROM mock_items WHERE ("mock_items"."description" @@@ pdb.regex_phrase(ARRAY['run.*', 'sho.*'], slop => 2, max_expansions => 100))), sql

@@ -4,6 +4,12 @@ All notable changes to this project will be documented in this file. The format 
 
 ## [Unreleased]
 
+## [0.20.0] - 2026-12-20
+
+### Fixed
+
+- Apply the boost to the regex query in `.regex(ParadeDB.boost("key.*", 2))`. You can also write `.regex("key.*", boost: 2)`.
+
 ## [0.19.0] - 2026-12-15
 
 ### Changed
@@ -266,6 +272,7 @@ All notable changes to this project will be documented in this file. The format 
 - Schema dump/load round-trip for tokenizer configuration and index options
   (including `target_segment_count`)
 
+[0.20.0]: https://github.com/paradedb/rails-paradedb/compare/v0.19.0...v0.20.0
 [0.19.0]: https://github.com/paradedb/rails-paradedb/compare/v0.18.0...v0.19.0
 [0.18.0]: https://github.com/paradedb/rails-paradedb/compare/v0.17.0...v0.18.0
 [0.17.0]: https://github.com/paradedb/rails-paradedb/compare/v0.16.0...v0.17.0
