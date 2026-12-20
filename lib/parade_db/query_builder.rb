@@ -84,8 +84,17 @@ module ParadeDB
       infix("@@@", column_node(column), ::Arel::Nodes::NamedFunction.new("pdb.term_set", [array]))
     end
 
-    def regex(column, pattern)
-      infix("@@@", column_node(column), ::Arel::Nodes::NamedFunction.new("pdb.regex", [search_value_node(pattern)]))
+    def regex(column, pattern, boost: nil)
+      if pattern.is_a?(Modifier) && pattern.type == :boost
+        raise ArgumentError, "boost specified twice" unless boost.nil?
+
+        boost = pattern.options.fetch(:factor)
+        pattern = pattern.value
+      end
+
+      query = ::Arel::Nodes::NamedFunction.new("pdb.regex", [search_value_node(pattern)])
+      query = modifier_node(self.boost(query, boost)) unless boost.nil?
+      infix("@@@", column_node(column), query)
     end
 
     def regex_phrase(column, *patterns, slop: nil, max_expansions: nil)

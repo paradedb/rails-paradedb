@@ -4,6 +4,10 @@ All notable changes to this project will be documented in this file. The format 
 
 ## [Unreleased]
 
+### Fixed
+
+- Apply the boost to the regex query in `.regex(ParadeDB.boost("key.*", 2))`. You can also write `.regex("key.*", boost: 2)`.
+
 ## [0.19.0] - 2026-12-15
 
 ### Changed
