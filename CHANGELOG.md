@@ -4,6 +4,12 @@ All notable changes to this project will be documented in this file. The format 
 
 ## [Unreleased]
 
+## [0.22.0] - 2026-12-21
+
+### Added
+
+- Pass `select_group_fields: false` to `aggregate_by` to return only the aggregates while still grouping by the specified fields.
+
 ## [0.21.0] - 2026-12-20
 
 ### Added

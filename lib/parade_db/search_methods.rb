@@ -388,7 +388,7 @@ module ParadeDB
 
     # Grouped ParadeDB aggregations:
     #   Product.search(:id).match_all.aggregate_by(:rating, agg: ParadeDB::Aggregations.value_count(:id))
-    def aggregate_by(*group_fields, exact: nil, visibility: nil, **named_aggregations)
+    def aggregate_by(*group_fields, exact: nil, visibility: nil, select_group_fields: true, **named_aggregations)
       ensure_paradedb_runtime!
       validate_exact_option!(exact)
       normalized_group_fields = normalize_group_fields(group_fields)
@@ -402,7 +402,8 @@ module ParadeDB
         render_aggregation_node(agg_spec, exact: exact, visibility: visibility).as(alias_name.to_s)
       end
 
-      rel.except(:select, :group).select(*group_nodes, *aggregate_nodes).group(*group_nodes)
+      projections = select_group_fields ? group_nodes + aggregate_nodes : aggregate_nodes
+      rel.except(:select, :group).select(*projections).group(*group_nodes)
     end
 
     # Orders by vector distance for Top-K pushdown inside the ParadeDB index.

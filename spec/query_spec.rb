@@ -738,6 +738,22 @@ RSpec.describe "UserApi" do
     count = rows.sum { |row| row["group_rows"] }
     expect(rows.map { |row| JSON.parse(row.read_attribute_before_type_cast("total")) }).to all(eq({"value" => count}))
   end
+  it "aggregate_by can group without selecting the group fields" do
+    query = MockItem.aggregate_by(
+      :rating,
+      select_group_fields: false,
+      agg: ParadeDB::Aggregations.top_hits(size: 3, sort: [{ id: "asc" }], docvalue_fields: ["id"])
+    )
+
+    expected = <<~SQL.strip
+      SELECT pdb.agg('{"top_hits":{"size":3,"sort":[{"id":"asc"}],"docvalue_fields":["id"]}}') AS agg FROM "mock_items"
+      WHERE ("mock_items" @@@ pdb.all())
+      GROUP BY "mock_items"."rating"
+    SQL
+
+    assert_query_sql expected, query.to_sql
+  end
+
   it "model aggregate_by adds match all when no paradedb predicate exists" do
     sql = MockItem.aggregate_by(:rating, agg: ParadeDB::Aggregations.value_count(:id)).to_sql
 
