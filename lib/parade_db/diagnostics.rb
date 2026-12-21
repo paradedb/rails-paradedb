@@ -8,6 +8,10 @@ module ParadeDB
       execute_table_function(connection, "SELECT * FROM pdb.indexes()")
     end
 
+    def index_created_at(index, connection: ActiveRecord::Base.connection)
+      connection.select_value("SELECT pdb.index_created_at(#{connection.quote(index.to_s)}::regclass)")
+    end
+
     def index_segments(index, connection: ActiveRecord::Base.connection)
       sql = "SELECT * FROM pdb.index_segments(#{connection.quote(index.to_s)}::regclass)"
       execute_table_function(connection, sql)

@@ -31,6 +31,10 @@ RSpec.describe "Diagnostics" do
     conn.execute("DROP TABLE IF EXISTS pg_temp.estimator_items")
   end
 
+  it "returns the index creation time" do
+    expect(ParadeDB.paradedb_index_created_at("public.mock_items_search_idx")).to be_a(Time)
+  end
+
   it "reports the indexed documents across segments" do
     index = ParadeDB.paradedb_indexes.find { |row| row["indexname"] == "mock_items_search_idx" }
     segments = ParadeDB.paradedb_index_segments("mock_items_search_idx")

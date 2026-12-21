@@ -29,6 +29,10 @@ module ParadeDB
     Diagnostics.indexes(connection: connection)
   end
 
+  def paradedb_index_created_at(index, connection: ActiveRecord::Base.connection)
+    Diagnostics.index_created_at(index, connection: connection)
+  end
+
   def paradedb_index_segments(index, connection: ActiveRecord::Base.connection)
     Diagnostics.index_segments(index, connection: connection)
   end

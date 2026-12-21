@@ -160,6 +160,11 @@ RSpec.describe "UserApi" do
     expect { MockItem.search(:description, field_alias: 42) }.to raise_error(ArgumentError, /field_alias/)
   end
 
+  it "matches a set of numeric ratings" do
+    matches = MockItem.search(:rating).term_set(2, 4)
+    expect(matches.ids).to match_array(MockItem.where(rating: [2, 4]).ids)
+  end
+
   it "searches a field alias defined in SQL" do
     query = MockItem.search(:description, field_alias: "description_simple").match_any("shoes")
     assert_query_sql %(SELECT mock_items.* FROM mock_items WHERE (("mock_items"."description"::pdb.alias('description_simple')) ||| 'shoes')), query.to_sql

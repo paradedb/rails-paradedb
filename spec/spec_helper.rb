@@ -143,7 +143,13 @@ def setup_test_index
   remove_test_indexes
   ActiveRecord::Base.connection.execute(<<~SQL)
     CREATE INDEX mock_items_search_idx ON mock_items
-    USING paradedb (id, description, (description::pdb.simple('alias=description_simple')), rating, (category::pdb.literal), in_stock, metadata, created_at, last_updated_date, latest_available_time, weight_range, embedding pdb.vector_l2_ops)
+    USING paradedb (
+      id, description, rating, (category::pdb.literal), in_stock, created_at,
+      last_updated_date, latest_available_time, weight_range, embedding pdb.vector_l2_ops,
+      (metadata::pdb.unicode_words('columnar=true')),
+      (description::pdb.simple('alias=description_simple')),
+      (lower(description)::pdb.literal('alias=literal_description'))
+    )
   SQL
 end
 
