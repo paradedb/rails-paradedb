@@ -4,6 +4,10 @@ All notable changes to this project will be documented in this file. The format 
 
 ## [Unreleased]
 
+### Added
+
+- Search an indexed field alias with `MockItem.search(:description, field_alias: "description_simple").match_any("shoes")`.
+
 ## [0.20.0] - 2026-12-20
 
 ### Fixed

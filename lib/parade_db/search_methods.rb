@@ -99,7 +99,7 @@ module ParadeDB
 
     # ---- ParadeDB search entrypoints ----
 
-    def search(column)
+    def search(column, field_alias: nil)
       ensure_paradedb_runtime!
       search_column =
         if (column.is_a?(Symbol) || column.instance_of?(String)) &&
@@ -108,6 +108,11 @@ module ParadeDB
         else
           column
         end
+      unless field_alias.nil?
+        raise ArgumentError, "field_alias must be a string" unless field_alias.is_a?(String)
+
+        search_column = Arel.sql("(?::pdb.alias(?))", builder[search_column], Arel::Nodes.build_quoted(field_alias))
+      end
       extending(SearchMethods).tap { |rel| rel._paradedb_current_field = search_column }
     end
 

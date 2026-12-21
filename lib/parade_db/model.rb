@@ -39,8 +39,8 @@ module ParadeDB
       # Provide `.search` as a convenience alias unless the model already defines it.
       # In collision scenarios (Searchkick, Ransack, etc.), users can call `.paradedb_search`.
       unless base.respond_to?(:search)
-        base.singleton_class.define_method(:search) do |column|
-          paradedb_search(column)
+        base.singleton_class.define_method(:search) do |column, **options|
+          paradedb_search(column, **options)
         end
       end
     end
@@ -58,9 +58,9 @@ module ParadeDB
     end
 
     module ClassMethods
-      def paradedb_search(column)
+      def paradedb_search(column, **options)
         ensure_postgres!
-        all.extending(SearchMethods).search(column)
+        all.extending(SearchMethods).search(column, **options)
       end
 
       def more_like_this(key, fields: nil, **options)
