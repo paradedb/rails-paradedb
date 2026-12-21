@@ -6,6 +6,7 @@ All notable changes to this project will be documented in this file. The format 
 
 ### Added
 
+- Read the creation time of an index with `ParadeDB::Diagnostics.index_created_at`. Older indexes may return a null timestamp.
 - Search an indexed field alias with `MockItem.search(:description, field_alias: "description_simple").match_any("shoes")`.
 
 ## [0.20.0] - 2026-12-20
