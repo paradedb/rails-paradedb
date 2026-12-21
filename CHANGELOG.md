@@ -4,6 +4,8 @@ All notable changes to this project will be documented in this file. The format 
 
 ## [Unreleased]
 
+## [0.21.0] - 2026-12-20
+
 ### Added
 
 - Read the creation time of an index with `ParadeDB::Diagnostics.index_created_at`. Older indexes may return a null timestamp.
@@ -277,6 +279,7 @@ All notable changes to this project will be documented in this file. The format 
 - Schema dump/load round-trip for tokenizer configuration and index options
   (including `target_segment_count`)
 
+[0.21.0]: https://github.com/paradedb/rails-paradedb/compare/v0.20.0...v0.21.0
 [0.20.0]: https://github.com/paradedb/rails-paradedb/compare/v0.19.0...v0.20.0
 [0.19.0]: https://github.com/paradedb/rails-paradedb/compare/v0.18.0...v0.19.0
 [0.18.0]: https://github.com/paradedb/rails-paradedb/compare/v0.17.0...v0.18.0
