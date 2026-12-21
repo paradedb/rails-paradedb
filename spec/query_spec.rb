@@ -156,6 +156,22 @@ RSpec.describe "UserApi" do
     sql = MockItem.search(:description).term(ParadeDB.boost(ParadeDB.fuzzy("shose", 2, prefix: false), 2)).to_sql
     assert_query_sql %(SELECT mock_items.* FROM mock_items WHERE ("mock_items"."description" === 'shose'::pdb.fuzzy(2)::pdb.boost(2))), sql
   end
+  it "rejects non-string field aliases" do
+    expect { MockItem.search(:description, field_alias: 42) }.to raise_error(ArgumentError, /field_alias/)
+  end
+
+  it "searches a field alias defined in SQL" do
+    query = MockItem.search(:description, field_alias: "description_simple").match_any("shoes")
+    assert_query_sql %(SELECT mock_items.* FROM mock_items WHERE (("mock_items"."description"::pdb.alias('description_simple')) ||| 'shoes')), query.to_sql
+    expect(query.to_a).not_to be_empty
+    assert_equal query.to_sql, MockItem.paradedb_search(:description, field_alias: "description_simple").match_any("shoes").to_sql
+  end
+
+  it "quotes the field alias" do
+    query = MockItem.search(:description, field_alias: "shoe's").match_any("shoes")
+    expect(query.to_sql).to include("pdb.alias('shoe''s')")
+  end
+
   it "regex" do
     sql = MockItem.search(:description).regex("run.*shoes").to_sql
     assert_query_sql %(SELECT mock_items.* FROM mock_items WHERE ("mock_items"."description" @@@ pdb.regex('run.*shoes'))), sql
