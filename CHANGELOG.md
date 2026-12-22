@@ -4,6 +4,10 @@ All notable changes to this project will be documented in this file. The format 
 
 ## [Unreleased]
 
+### Removed
+
+- **Breaking:** Dropped support for Rails 7.2. Rails 8.0 or later is now required.
+
 ## [0.22.0] - 2026-12-21
 
 ### Added

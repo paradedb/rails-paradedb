@@ -77,9 +77,9 @@ jobs:
       matrix:
         postgres-version: ["15", "16", "17", "18", "19"]
         runtime:
-          - rails-version: "7.2"
+          - rails-version: "8.0"
             ruby-version: "3.4"
-            gemfile: "gemfiles/rails72.gemfile"
+            gemfile: "gemfiles/rails80.gemfile"
           - rails-version: "8.1"
             ruby-version: "3.4"
             gemfile: "Gemfile"
