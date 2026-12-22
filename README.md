@@ -43,7 +43,7 @@ The official [ActiveRecord](https://guides.rubyonrails.org/active_record_basics.
 | Component            | Supported |
 | -------------------- | --------- |
 | Ruby                 | 3.4+      |
-| Rails                | 7.2+      |
+| Rails                | 8.0+      |
 | PostgreSQL           | 15+       |
 | ParadeDB / pg_search | 0.28.1+   |
 
