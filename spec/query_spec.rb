@@ -1394,3 +1394,20 @@ RSpec.describe "Score explanation" do
     assert_equal row.search_score, row.search_score_explanation["value"]
   end
 end
+
+RSpec.describe "Disjunction max and dynamic JSON" do
+  it "casts the whole disjunction and validates the tie breaker" do
+    builder = MockItem.search(:description).builder
+    shoes = builder.match_any(:description, "shoes")
+    footwear = builder.match_any(:category, "footwear")
+    query = MockItem.where(ParadeDB.dismax(shoes, footwear, tie_breaker: 0.2))
+    expect(query.to_sql).to include(" OR ", ")::pdb.dismax(0.2)")
+    expect(query.to_a).not_to be_empty
+    expect { ParadeDB.dismax(shoes, footwear, tie_breaker: 2) }.to raise_error(ArgumentError)
+  end
+
+  it "quotes dynamic JSON rules in order" do
+    tokenizer = ParadeDB::Tokenizer.json_dynamic("match_key(it's)=literal", "fallback_tokenizer=simple")
+    expect(tokenizer.render).to eq("pdb.json_dynamic('match_key(it''s)=literal','fallback_tokenizer=simple')")
+  end
+end

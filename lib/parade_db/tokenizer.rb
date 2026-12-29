@@ -30,6 +30,10 @@ module ParadeDB
       name + (args.empty? ? "" : "(#{args.join(',')})")
     end
 
+    def self.json_dynamic(first_rule, *rules)
+      new("json_dynamic", [first_rule, *rules], nil)
+    end
+
     def self.whitespace(options: nil)
       new("whitespace", nil, options)
     end

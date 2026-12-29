@@ -21,6 +21,14 @@ module ParadeDB
       column_node(column)
     end
 
+    def dismax(first, second, *others, tie_breaker: 0)
+      tie = Float(tie_breaker)
+      raise ArgumentError, "Expected a tie breaker between 0 and 1" unless tie.between?(0, 1)
+
+      group = ::Arel::Nodes::Or.new([first, second, *others])
+      cast_node(::Arel::Nodes::Grouping.new(group), "pdb.dismax(#{tie})")
+    end
+
     def boost(value, factor)
       validate_numeric!(factor, :factor)
       Modifier.new(type: :boost, value: value, options: { factor: factor })
