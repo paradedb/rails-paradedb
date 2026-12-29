@@ -61,8 +61,7 @@
     "pdb.alias_in",
     "pdb.alias_out",
 
-    // These functions are implementation details of tokenizers that the ORM
-    // doesn't need to interact with
+    // Internal tokenizer functions.
     "pdb.chinese_compatible_in",
     "pdb.chinese_compatible_out",
     "pdb.icu_in",
