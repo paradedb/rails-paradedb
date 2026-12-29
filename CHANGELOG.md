@@ -4,6 +4,8 @@ All notable changes to this project will be documented in this file. The format 
 
 ## [Unreleased]
 
+## [0.24.0] - 2026-12-29
+
 ### Added
 
 - Combine search predicates with `pdb.dismax` and an optional tie breaker.
@@ -296,6 +298,7 @@ All notable changes to this project will be documented in this file. The format 
 - Schema dump/load round-trip for tokenizer configuration and index options
   (including `target_segment_count`)
 
+[0.24.0]: https://github.com/paradedb/rails-paradedb/compare/v0.23.0...v0.24.0
 [0.21.0]: https://github.com/paradedb/rails-paradedb/compare/v0.20.0...v0.21.0
 [0.20.0]: https://github.com/paradedb/rails-paradedb/compare/v0.19.0...v0.20.0
 [0.19.0]: https://github.com/paradedb/rails-paradedb/compare/v0.18.0...v0.19.0
