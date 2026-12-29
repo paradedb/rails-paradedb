@@ -97,6 +97,10 @@ module ParadeDB
     Proximity::Clause.new(*terms)
   end
 
+  def dismax(first, second, *others, tie_breaker: 0)
+    QueryBuilder.new.dismax(first, second, *others, tie_breaker: tie_breaker)
+  end
+
   def boost(value, factor)
     QueryBuilder.new.boost(value, factor)
   end
