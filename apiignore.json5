@@ -37,6 +37,7 @@
     "pdb.uuid_to_json_dynamic",
     "pdb.varchar_array_to_json_dynamic",
 
+    // Internal functions for aggregate placeholders and window aggregates.
     "pdb.agg_placeholder_agg_placeholder_finalize",
     "pdb.agg_placeholder_agg_placeholder_state",
     "pdb.agg_placeholder_visibility_agg_placeholder_visibility_finalize",
@@ -56,6 +57,7 @@
     // The check of the pdb.synonym_rule domain.
     "pdb.synonym_rule_is_valid",
 
+    // Input and output functions for pdb.alias.
     "pdb.alias_in",
     "pdb.alias_out",
 
@@ -98,6 +100,7 @@
     "pdb.uuid_to_edge_ngram",
     "pdb.varchar_array_to_edge_ngram",
 
+    // Casts between PostgreSQL types, aliases, tokenizers and search modifiers.
     "pdb.bigint_array_to_alias",
     "pdb.bigint_to_alias",
     "pdb.boolean_array_to_alias",
@@ -254,6 +257,7 @@
     "pdb.whitespace_to_fuzzy",
     "pdb.whitespace_to_slop",
 
+    // Search query helpers for matching, phrases and proximity.
     "pdb.match",
     "pdb.match_conjunction",
     "pdb.match_disjunction",
@@ -264,6 +268,7 @@
     "pdb.prox_term",
     "pdb.proximity_in_order",
 
+    // Additional query constructors without dedicated wrappers.
     "pdb.term",
     "pdb.proximity",
     "pdb.empty",
@@ -271,6 +276,7 @@
     "pdb.fuzzy_term",
     "pdb.parse_with_field",
 
+    // Functions that apply each tokenizer to its input.
     "pdb.tokenize_alias",
     "pdb.tokenize_chinese_compatible",
     "pdb.tokenize_icu",
